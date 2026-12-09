@@ -19,23 +19,23 @@
     "health:styles": "stylelint --formatter json \"**/*.{css,pcss,postcss}\""
   },
   "dependencies": {
-    "next": "16.4.6",
+    "next": "16.5.1",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "visitoring": "^0.1.0"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.13.0",
+    "@biomejs/biome": "2.6.6",
     "@playwright/test": "^1.63.0",
     "@types/node": "^24",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "knip": "^6.39.0",
     "prettier": "^3.9.9",
-    "repnix": "^1.1.0",
+    "repnix": "^1.2.0",
     "stylelint": "^17.11.1",
     "stylelint-config-standard": "^40.0.0",
-    "typescript": "^6.0.3",
-    "@biomejs/biome": "2.6.6"
+    "typescript": "^6.0.3"
   }
 }
