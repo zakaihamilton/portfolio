@@ -271,6 +271,39 @@ export const projects: Project[] = [
     repositoryUrl: "https://github.com/zakaihamilton/nanogres",
     liveUrl: "https://nanogres.vercel.app",
   },
+  {
+    slug: "jobatarium",
+    number: "10",
+    name: "Jobatarium",
+    category: "Durable job queue for local workers",
+    summary:
+      "Queue work for local tools, then follow every run from submission to result.",
+    description:
+      "Jobatarium is an invite-only dashboard and API for durable job queues. A separate Node.js worker polls the queue and runs only the handlers configured on its machine, while the dashboard tracks progress, retries, results, and artifacts.",
+    detailHeading: "A durable queue, with execution on your machines.",
+    approach:
+      "Submit jobs from the dashboard or API, then let a registered local worker claim them with a renewable lease. Follow each attempt through worker-reported progress and logs, and review its result and files in one history. Invite-only access and configured handler allowlists keep job execution scoped to your team and machines.",
+    highlights: [
+      "Submit jobs from the dashboard or API and track each attempt through completion",
+      "Run configured handlers on local machines with renewable leases and heartbeats",
+      "Review live progress, retries, failures, results, and uploaded artifacts",
+      "Keep access invite-only and worker credentials scoped to their required actions",
+    ],
+    technologies: [
+      "Next.js",
+      "TypeScript",
+      "PostgreSQL",
+      "Node.js",
+      "S3-compatible storage",
+    ],
+    image: "/projects/jobatarium-queue.svg",
+    imageAlt:
+      "Illustrative Jobatarium queue dashboard showing live job progress, worker activity, and completed results",
+    imageFit: "contain",
+    mediaTone: "slate",
+    repositoryUrl: "https://github.com/zakaihamilton/jobatarium",
+    liveUrl: "https://jobatarium.vercel.app/",
+  },
 ];
 
 export const projectCount = projects.length;
