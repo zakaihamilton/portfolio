@@ -6,7 +6,6 @@
 
 .heading,
 .map,
-.legend,
 .scrollHint {
   width: min(var(--page-width), 100%);
   margin-inline: auto;
@@ -51,38 +50,12 @@
   line-height: 1.7;
 }
 
-.legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px 23px;
-  margin: 30px auto 12px;
-  color: var(--muted);
-  font-size: 0.82rem;
-}
-
 .scrollHint {
   display: none;
-  margin: 0 auto 16px;
+  margin-top: 20px;
+  margin-bottom: 12px;
   color: var(--muted);
-  font-size: 0.78rem;
-}
-
-.legend span {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-}
-
-.solidKey,
-.dashedKey {
-  width: 27px;
-  height: 0;
-  border-top: 2px solid var(--violet);
-}
-
-.dashedKey {
-  border-top-style: dashed;
-  border-top-color: var(--orange);
+  font-size: 0.82rem;
 }
 
 .map {
@@ -93,117 +66,127 @@
   box-shadow: 0 16px 44px var(--shadow);
 }
 
-.layer {
-  padding: clamp(21px, 3vw, 34px);
+.diagram {
+  margin: 0;
+  padding: clamp(18px, 3vw, 34px);
 }
 
-.layer + .layer {
-  border-top: 1px solid var(--line);
-}
-
-.layerHeading {
+.legend {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: 5px 15px;
-  margin-bottom: 19px;
-}
-
-.layerHeading h3 {
-  margin: 0;
-  font-family: var(--font-serif);
-  font-size: 1.55rem;
-  font-weight: 500;
-}
-
-.layerHeading p {
-  margin: 0;
+  align-items: center;
+  gap: 12px 24px;
+  margin: 0 0 20px;
+  padding: 0;
   color: var(--muted);
-  font-size: 0.87rem;
+  font-size: 0.83rem;
+  list-style: none;
 }
 
-.diagramGrid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
+.providerLegend,
+.kindLegend {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 
-.diagramCard {
-  min-width: 0;
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--paper);
-}
-
-.diagramHeading {
-  min-height: 69px;
-  padding: 13px 16px 9px;
-}
-
-.diagramHeading h4 {
-  margin: 0 0 4px;
+.providerLegend strong {
   color: var(--ink);
-  font-family: var(--font-serif);
-  font-size: 1.15rem;
-  font-weight: 500;
 }
 
-.diagramHeading p {
-  margin: 0;
-  color: var(--muted);
-  font-size: 0.76rem;
-  line-height: 1.4;
+.providerKey,
+.solidKey,
+.dashedKey {
+  width: 25px;
+  height: 0;
+  flex: 0 0 25px;
+  border-top: 3px solid var(--provider-color);
+}
+
+.solidKey,
+.dashedKey {
+  border-top-color: var(--muted);
+}
+
+.dashedKey {
+  border-top-style: dashed;
+}
+
+.provider_perminister {
+  --provider-color: var(--violet);
+}
+
+.provider_nanogres {
+  --provider-color: var(--aqua);
+}
+
+.provider_peerovo {
+  --provider-color: var(--orange);
+}
+
+.provider_visitoring {
+  --provider-color: #286f9e;
+}
+
+.provider_repnix {
+  --provider-color: #577f2b;
+}
+
+:global(:root[data-theme="dark"]) .provider_visitoring {
+  --provider-color: #79b8ec;
+}
+
+:global(:root[data-theme="dark"]) .provider_repnix {
+  --provider-color: #abd985;
+}
+
+@media (prefers-color-scheme: dark) {
+  :global(:root[data-theme="system"]) .provider_visitoring {
+    --provider-color: #79b8ec;
+  }
+
+  :global(:root[data-theme="system"]) .provider_repnix {
+    --provider-color: #abd985;
+  }
 }
 
 .diagramScroller {
   overflow-x: auto;
-  border-top: 1px solid var(--line);
+  border: 1px solid var(--line);
+  border-radius: 14px;
   scrollbar-color: var(--violet-soft) transparent;
   scrollbar-width: thin;
-}
-
-.diagramScroller:focus-visible {
-  outline: 3px solid var(--orange);
-  outline-offset: -3px;
 }
 
 .graph {
   display: block;
   width: 100%;
-  min-width: 760px;
-  background: var(--surface);
-}
-
-.sharedGraph {
-  min-width: 900px;
-}
-
-.graph marker path {
-  fill: var(--violet);
-}
-
-.sharedGraph marker path {
-  fill: var(--orange);
+  min-width: 1000px;
+  height: auto;
+  background: var(--paper);
 }
 
 .edge {
   fill: none;
-  stroke: var(--violet);
+  stroke: var(--provider-color);
+  stroke-width: 2.5;
+}
+
+.sharedEdge {
+  stroke-dasharray: 8 6;
   stroke-width: 2;
 }
 
-.sharedGraph .edge {
-  stroke: var(--orange);
-  stroke-dasharray: 7 6;
+.graph marker path {
+  fill: var(--provider-color);
 }
 
 .edgeLabel {
   fill: var(--muted);
-  stroke: var(--surface);
+  stroke: var(--paper);
   stroke-linecap: round;
   stroke-linejoin: round;
-  stroke-width: 8px;
+  stroke-width: 7px;
   paint-order: stroke fill;
   font-family: var(--font-sans);
   font-size: 12px;
@@ -240,6 +223,30 @@
   pointer-events: none;
 }
 
+.caption {
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.srOnly {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  margin: -1px;
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+@media (max-width: 1020px) {
+  .scrollHint {
+    display: block;
+  }
+}
+
 @media (max-width: 720px) {
   .section {
     padding-inline: 22px;
@@ -251,18 +258,17 @@
   }
 }
 
-@media (max-width: 1020px) {
-  .scrollHint {
-    display: block;
-  }
-}
-
 @media (max-width: 480px) {
   .section {
     padding-inline: 16px;
   }
 
-  .layer {
-    padding: 17px 12px;
+  .diagram {
+    padding: 14px;
+  }
+
+  .legend {
+    gap: 9px 16px;
+    font-size: 0.78rem;
   }
 }

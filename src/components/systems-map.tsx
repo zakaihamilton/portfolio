@@ -2,56 +2,36 @@ import { projects } from "@/data/projects";
 import { portfolioConnections } from "@/data/project-systems";
 import styles from "./systems-map.module.css";
 
+type Point = { x: number; y: number };
+type GraphEdge = {
+  fromSlug: string;
+  toSlug: string;
+  providerSlug: string;
+  kind: "integration" | "shared-tool";
+  label: string;
+};
+
 const projectBySlug = new Map(
   projects.map((project) => [project.slug, project]),
 );
 const projectSlugs = new Set(projectBySlug.keys());
 
-type GraphEdge = {
-  fromSlug: string;
-  toSlug: string;
-  label: string;
+const projectPositions: Record<string, Point> = {
+  perminister: { x: 70, y: 78 },
+  postparticle: { x: 505, y: 78 },
+  zakamurai: { x: 940, y: 78 },
+  nanogres: { x: 70, y: 300 },
+  visitoring: { x: 505, y: 300 },
+  hostpresent: { x: 940, y: 300 },
+  peerovo: { x: 70, y: 522 },
+  jobatarium: { x: 505, y: 522 },
+  shiftingfront: { x: 940, y: 522 },
+  repnix: { x: 505, y: 744 },
 };
 
-const connectedServices = [
-  { slug: "perminister", label: "Identity and access" },
-  { slug: "nanogres", label: "Database service" },
-  { slug: "peerovo", label: "Peer connections" },
-  { slug: "visitoring", label: "Website analytics" },
-].flatMap(({ slug, label }) => {
-  const project = projectBySlug.get(slug);
-  if (!project) return [];
-
-  return [
-    {
-      project,
-      label,
-      edges: portfolioConnections.flatMap((connection): GraphEdge[] => {
-        if (
-          connection.kind !== "integration" ||
-          connection.toSlug !== slug ||
-          !connection.fromSlug ||
-          !projectSlugs.has(connection.fromSlug)
-        ) {
-          return [];
-        }
-
-        return [
-          {
-            fromSlug: slug,
-            toSlug: connection.fromSlug,
-            label: connection.label,
-          },
-        ];
-      }),
-    },
-  ];
-});
-
-const sharedToolEdges: GraphEdge[] = portfolioConnections.flatMap(
-  (connection) => {
+const graphEdges: GraphEdge[] = portfolioConnections.flatMap(
+  (connection): GraphEdge[] => {
     if (
-      connection.kind !== "shared-tool" ||
       !connection.fromSlug ||
       !connection.toSlug ||
       !projectSlugs.has(connection.fromSlug) ||
@@ -60,168 +40,273 @@ const sharedToolEdges: GraphEdge[] = portfolioConnections.flatMap(
       return [];
     }
 
+    if (connection.kind === "integration") {
+      return [
+        {
+          fromSlug: connection.toSlug,
+          toSlug: connection.fromSlug,
+          providerSlug: connection.toSlug,
+          kind: connection.kind,
+          label: connection.label,
+        },
+      ];
+    }
+
     return [
       {
         fromSlug: connection.fromSlug,
         toSlug: connection.toSlug,
+        providerSlug: connection.fromSlug,
+        kind: connection.kind,
         label: connection.label,
       },
     ];
   },
 );
 
-const graphWidth = 980;
-const cardWidth = 210;
+const providers = [
+  { slug: "perminister", service: "Identity and access" },
+  { slug: "nanogres", service: "Database service" },
+  { slug: "peerovo", service: "Peer connections" },
+  { slug: "visitoring", service: "Website analytics" },
+  { slug: "repnix", service: "Repository health checks" },
+].flatMap(({ slug, service }) => {
+  const project = projectBySlug.get(slug);
+  return project ? [{ project, service }] : [];
+});
+
+const graphWidth = 1200;
+const graphHeight = 860;
+const cardWidth = 190;
 const cardHeight = 58;
-const sourceX = 32;
-const targetX = graphWidth - cardWidth - 32;
-const targetStep = 88;
 
-function ProjectGraph({
-  id,
-  title,
-  edges,
-  kind,
-  description,
-}: {
-  id: string;
-  title: string;
-  edges: GraphEdge[];
-  kind: "integration" | "shared-tool";
-  description: string;
-}) {
-  const targetCount = edges.length;
-  const graphHeight = Math.max(166, 68 + (targetCount - 1) * targetStep + 58);
-  const firstTargetY = (graphHeight - (targetCount - 1) * targetStep) / 2;
-  const sourceY = graphHeight / 2;
-  const sourceSlug = edges[0]?.fromSlug;
-  const sourceProject = sourceSlug ? projectBySlug.get(sourceSlug) : undefined;
-  const markerId = `${id}-arrow`;
+function getConnectionPath(
+  from: Point,
+  to: Point,
+  bend: number,
+  labelT: number,
+): { d: string; label: Point } {
+  const fromCenter = { x: from.x + cardWidth / 2, y: from.y + cardHeight / 2 };
+  const toCenter = { x: to.x + cardWidth / 2, y: to.y + cardHeight / 2 };
+  const dx = toCenter.x - fromCenter.x;
+  const dy = toCenter.y - fromCenter.y;
+  const distance = Math.max(1, Math.hypot(dx, dy));
+  const ux = dx / distance;
+  const uy = dy / distance;
+  const horizontal = Math.abs(dx) >= Math.abs(dy);
+  const start = horizontal
+    ? {
+        x: fromCenter.x + (Math.sign(dx || 1) * cardWidth) / 2,
+        y: fromCenter.y,
+      }
+    : {
+        x: fromCenter.x,
+        y: fromCenter.y + (Math.sign(dy || 1) * cardHeight) / 2,
+      };
+  const end = horizontal
+    ? {
+        x: toCenter.x - (Math.sign(dx || 1) * cardWidth) / 2,
+        y: toCenter.y,
+      }
+    : {
+        x: toCenter.x,
+        y: toCenter.y - (Math.sign(dy || 1) * cardHeight) / 2,
+      };
+  const curve = distance * 0.34;
+  const px = -uy;
+  const py = ux;
+  const control1 = {
+    x: start.x + ux * curve + px * bend,
+    y: start.y + uy * curve + py * bend,
+  };
+  const control2 = {
+    x: end.x - ux * curve + px * bend,
+    y: end.y - uy * curve + py * bend,
+  };
+  const remaining = 1 - labelT;
+  const label = {
+    x:
+      remaining ** 3 * start.x +
+      3 * remaining ** 2 * labelT * control1.x +
+      3 * remaining * labelT ** 2 * control2.x +
+      labelT ** 3 * end.x,
+    y:
+      remaining ** 3 * start.y +
+      3 * remaining ** 2 * labelT * control1.y +
+      3 * remaining * labelT ** 2 * control2.y +
+      labelT ** 3 * end.y -
+      6,
+  };
 
-  if (!sourceProject || targetCount === 0) return null;
+  return {
+    d: `M ${start.x} ${start.y} C ${control1.x} ${control1.y}, ${control2.x} ${control2.y}, ${end.x} ${end.y}`,
+    label,
+  };
+}
 
+function getShortLabel(label: string): string {
+  if (label === "identity and project access") return "Identity access";
+  if (label === "identity and organization permissions") {
+    return "Organization access";
+  }
+  if (label === "identity, access, and worker keys") {
+    return "Identity + worker keys";
+  }
+  if (label === "PostgreSQL via workload identity") return "PostgreSQL";
+  if (label === "peer tickets, signaling, and ICE settings") {
+    return "Peer setup";
+  }
+  if (label === "scoped peer tickets for online skirmishes") {
+    return "Peer tickets";
+  }
+  if (label === "website analytics") return "Analytics";
+  if (label === "dashboard page view analytics") return "Page analytics";
+  if (label === "repository health checks") return "Repo checks";
+  return label;
+}
+
+function ProjectGraph() {
   return (
-    <article className={styles.diagramCard}>
-      <div className={styles.diagramHeading}>
-        <h4 id={`${id}-heading`}>{title}</h4>
-        <p>{description}</p>
-      </div>
-      <section
-        className={styles.diagramScroller}
-        aria-labelledby={`${id}-heading`}
-      >
+    <figure className={styles.diagram}>
+      <ul aria-label="Connection legend" className={styles.legend}>
+        {providers.map(({ project, service }) => (
+          <li className={styles.providerLegend} key={project.slug}>
+            <i
+              aria-hidden="true"
+              className={`${styles.providerKey} ${styles[`provider_${project.slug}`]}`}
+            />
+            <span>
+              <strong>{project.name}</strong> · {service}
+            </span>
+          </li>
+        ))}
+        <li className={styles.kindLegend}>
+          <i aria-hidden="true" className={styles.solidKey} /> Product
+          integration
+        </li>
+        <li className={styles.kindLegend}>
+          <i aria-hidden="true" className={styles.dashedKey} /> Shared tooling
+        </li>
+      </ul>
+
+      <div className={styles.diagramScroller}>
         <svg
-          aria-labelledby={`${id}-title ${id}-description`}
-          className={[
-            styles.graph,
-            kind === "shared-tool" ? styles.sharedGraph : "",
-          ].join(" ")}
-          data-graph={kind}
+          aria-labelledby="systems-graph-title systems-graph-description"
+          className={styles.graph}
+          data-graph="portfolio"
           height={graphHeight}
           viewBox={`0 0 ${graphWidth} ${graphHeight}`}
           width={graphWidth}
         >
-          <title id={`${id}-title`}>{title}</title>
-          <desc id={`${id}-description`}>{description}</desc>
+          <title id="systems-graph-title">Portfolio project connections</title>
+          <desc id="systems-graph-description">
+            All ten featured projects appear once. Solid lines show product
+            integrations and dashed lines show RepNix repository checks. Line
+            color identifies the project providing the service or tool.
+          </desc>
           <defs>
-            <marker
-              id={markerId}
-              markerHeight="8"
-              markerWidth="8"
-              orient="auto"
-              refX="7"
-              refY="4"
-              viewBox="0 0 8 8"
-            >
-              <path d="M0 0 8 4 0 8z" />
-            </marker>
+            {providers.map(({ project }) => (
+              <marker
+                className={styles[`provider_${project.slug}`]}
+                id={`systems-map-arrow-${project.slug}`}
+                key={project.slug}
+                markerHeight="8"
+                markerWidth="8"
+                orient="auto"
+                refX="7"
+                refY="4"
+                viewBox="0 0 8 8"
+              >
+                <path d="M0 0 8 4 0 8z" />
+              </marker>
+            ))}
           </defs>
 
-          {edges.map((edge, index) => {
-            const targetProject = projectBySlug.get(edge.toSlug);
-            if (!targetProject) return null;
+          {graphEdges.map((edge) => {
+            const source = projectPositions[edge.fromSlug];
+            const target = projectPositions[edge.toSlug];
+            const project = projectBySlug.get(edge.fromSlug);
+            const destination = projectBySlug.get(edge.toSlug);
+            const provider = projectBySlug.get(edge.providerSlug);
 
-            const targetY = firstTargetY + index * targetStep;
-            const sourceCenterY = sourceY;
-            const targetCenterY = targetY;
-            const path = `M ${sourceX + cardWidth} ${sourceCenterY} C 390 ${sourceCenterY}, 570 ${targetCenterY}, ${targetX} ${targetCenterY}`;
+            if (!source || !target || !project || !destination || !provider) {
+              return null;
+            }
+
+            const relatedEdges = graphEdges.filter(
+              (candidate) =>
+                candidate.kind === edge.kind &&
+                candidate.fromSlug === edge.fromSlug,
+            );
+            const edgeIndex = relatedEdges.indexOf(edge);
+            const bend =
+              relatedEdges.length > 1
+                ? (edgeIndex - (relatedEdges.length - 1) / 2) * 22
+                : 0;
+            const path = getConnectionPath(
+              source,
+              target,
+              bend,
+              edge.kind === "shared-tool" ? 0.72 : 0.5,
+            );
+            const label = getShortLabel(edge.label);
 
             return (
-              <g key={`${edge.fromSlug}-${edge.toSlug}`}>
+              <g key={`${edge.kind}-${edge.fromSlug}-${edge.toSlug}`}>
                 <path
-                  className={styles.edge}
-                  d={path}
-                  data-edge-kind={kind}
+                  className={`${styles.edge} ${styles[`provider_${edge.providerSlug}`]} ${edge.kind === "shared-tool" ? styles.sharedEdge : ""}`}
+                  d={path.d}
                   data-edge-from={edge.fromSlug}
-                  data-edge-to={edge.toSlug}
+                  data-edge-kind={edge.kind}
                   data-edge-label={edge.label}
-                  markerEnd={`url(#${markerId})`}
+                  data-edge-provider={edge.providerSlug}
+                  data-edge-to={edge.toSlug}
+                  markerEnd={`url(#systems-map-arrow-${edge.providerSlug})`}
                 >
-                  <title>{`${sourceProject.name} to ${targetProject.name}: ${edge.label}`}</title>
+                  <title>
+                    {`${project.name} to ${destination.name}: ${edge.label}; provided by ${provider.name}`}
+                  </title>
                 </path>
-                <text
-                  className={styles.edgeLabel}
-                  dominantBaseline="middle"
-                  textAnchor="middle"
-                  x="490"
-                  y={(sourceCenterY + targetCenterY) / 2 - 5}
-                >
-                  {edge.label}
-                </text>
+                {edge.kind === "integration" ? (
+                  <text
+                    className={styles.edgeLabel}
+                    dominantBaseline="middle"
+                    textAnchor="middle"
+                    x={path.label.x}
+                    y={path.label.y}
+                  >
+                    {label}
+                  </text>
+                ) : null}
               </g>
             );
           })}
 
-          <a
-            aria-label={`${sourceProject.name} project`}
-            data-project-node={sourceProject.slug}
-            href={`/projects/${sourceProject.slug}`}
-          >
-            <rect
-              className={styles.projectRect}
-              height={cardHeight}
-              rx="12"
-              width={cardWidth}
-              x={sourceX}
-              y={sourceY - cardHeight / 2}
-            />
-            <text
-              className={styles.projectName}
-              dominantBaseline="middle"
-              textAnchor="middle"
-              x={sourceX + cardWidth / 2}
-              y={sourceY}
-            >
-              {sourceProject.name}
-            </text>
-          </a>
-
-          {edges.map((edge, index) => {
-            const project = projectBySlug.get(edge.toSlug);
-            if (!project) return null;
-            const targetY = firstTargetY + index * targetStep;
+          {projects.map((project) => {
+            const position = projectPositions[project.slug];
+            if (!position) return null;
 
             return (
               <a
                 aria-label={`${project.name} project`}
                 data-project-node={project.slug}
                 href={`/projects/${project.slug}`}
-                key={`node-${project.slug}`}
+                key={project.slug}
               >
                 <rect
                   className={styles.projectRect}
                   height={cardHeight}
                   rx="12"
                   width={cardWidth}
-                  x={targetX}
-                  y={targetY - cardHeight / 2}
+                  x={position.x}
+                  y={position.y}
                 />
                 <text
                   className={styles.projectName}
                   dominantBaseline="middle"
                   textAnchor="middle"
-                  x={targetX + cardWidth / 2}
-                  y={targetY}
+                  x={position.x + cardWidth / 2}
+                  y={position.y + cardHeight / 2}
                 >
                   {project.name}
                 </text>
@@ -229,14 +314,33 @@ function ProjectGraph({
             );
           })}
         </svg>
-      </section>
-    </article>
+      </div>
+      <figcaption className={styles.caption}>
+        Follow each line from the provider project to the project using it.
+        Dashed lines show RepNix repository health checks.
+      </figcaption>
+      <ul aria-label="Connections in this diagram" className={styles.srOnly}>
+        {graphEdges.map((edge) => {
+          const provider = projectBySlug.get(edge.providerSlug);
+          const destination = projectBySlug.get(edge.toSlug);
+          if (!provider || !destination) return null;
+
+          return (
+            <li
+              key={`description-${edge.kind}-${edge.fromSlug}-${edge.toSlug}`}
+            >
+              {edge.kind === "integration"
+                ? `${provider.name} provides ${edge.label} to ${destination.name}.`
+                : `${provider.name} runs ${edge.label} for ${destination.name}.`}
+            </li>
+          );
+        })}
+      </ul>
+    </figure>
   );
 }
 
 export function SystemsMap() {
-  const toolProvider = projectBySlug.get("repnix");
-
   return (
     <section
       aria-labelledby="systems-map-title"
@@ -249,59 +353,17 @@ export function SystemsMap() {
           The systems <em>behind the projects.</em>
         </h2>
         <p>
-          Every rectangle is a featured project. Solid lines show product
-          integrations; dashed lines show shared repository tooling.
+          One diagram connects all ten featured projects. Line color identifies
+          the project providing the service; line style distinguishes product
+          integrations from shared tooling.
         </p>
       </div>
-
-      <div className={styles.legend}>
-        <span>
-          <i className={styles.solidKey} /> Product integration
-        </span>
-        <span>
-          <i className={styles.dashedKey} /> Shared project tool
-        </span>
-      </div>
       <p className={styles.scrollHint}>
-        On smaller screens, scroll each diagram horizontally to see every
-        connected project.
+        On narrower screens, scroll the diagram horizontally to follow every
+        connection.
       </p>
-
       <div className={styles.map}>
-        <section aria-labelledby="integration-title" className={styles.layer}>
-          <div className={styles.layerHeading}>
-            <h3 id="integration-title">Connected products</h3>
-            <p>Projects connect through services in the portfolio.</p>
-          </div>
-          <div className={styles.diagramGrid} data-graph="integrations">
-            {connectedServices.map((service) => (
-              <ProjectGraph
-                description={`${service.project.name} provides ${service.label.toLowerCase()} to connected portfolio projects.`}
-                edges={service.edges}
-                id={`integration-${service.project.slug}`}
-                key={service.project.slug}
-                kind="integration"
-                title={service.label}
-              />
-            ))}
-          </div>
-        </section>
-
-        <section aria-labelledby="shared-title" className={styles.layer}>
-          <div className={styles.layerHeading}>
-            <h3 id="shared-title">Shared tools and stack</h3>
-            <p>Project rectangles show where shared tooling is used.</p>
-          </div>
-          {toolProvider ? (
-            <ProjectGraph
-              description="RepNix runs repository health checks for the connected portfolio projects."
-              edges={sharedToolEdges}
-              id="shared-repnix"
-              kind="shared-tool"
-              title="Repository health checks"
-            />
-          ) : null}
-        </section>
+        <ProjectGraph />
       </div>
     </section>
   );

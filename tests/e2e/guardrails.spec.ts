@@ -139,25 +139,25 @@ test("every project shows its system connections and provides Markdown and PDF d
 }) => {
   await page.goto("/");
   const map = page.locator("#systems-map");
-  await expect(
-    map.getByRole("heading", { level: 3, name: "Connected products" }),
-  ).toBeVisible();
-  await expect(
-    map.getByRole("heading", { level: 3, name: "Shared tools and stack" }),
-  ).toBeVisible();
-  await expect(map.locator('svg[data-graph="integration"]')).toHaveCount(4);
-  await expect(map.locator('svg[data-graph="shared-tool"]')).toHaveCount(1);
-  await expect(map.locator('[data-edge-kind="integration"]')).toHaveCount(12);
-  await expect(map.locator('[data-edge-kind="shared-tool"]')).toHaveCount(9);
+  const graph = map.locator('svg[data-graph="portfolio"]');
+  await expect(graph).toHaveCount(1);
+  await expect(graph).toBeVisible();
+  await expect(graph.locator('[data-edge-kind="integration"]')).toHaveCount(12);
+  await expect(graph.locator('[data-edge-kind="shared-tool"]')).toHaveCount(9);
   const projectSlugs = new Set(projects.map((project) => project.slug));
-  const mapEdges = await map.locator("[data-edge-kind]").evaluateAll((edges) =>
-    edges.map((edge) => ({
-      kind: edge.getAttribute("data-edge-kind"),
-      from: edge.getAttribute("data-edge-from"),
-      to: edge.getAttribute("data-edge-to"),
-      label: edge.getAttribute("data-edge-label"),
-    })),
-  );
+  const mapEdges = await graph
+    .locator("[data-edge-kind]")
+    .evaluateAll((edges) =>
+      edges.map((edge) => ({
+        kind: edge.getAttribute("data-edge-kind"),
+        from: edge.getAttribute("data-edge-from"),
+        to: edge.getAttribute("data-edge-to"),
+        label: edge.getAttribute("data-edge-label"),
+        provider: edge.getAttribute("data-edge-provider"),
+        dashed: getComputedStyle(edge).strokeDasharray !== "none",
+        color: getComputedStyle(edge).stroke,
+      })),
+    );
   const expectedMapEdges = portfolioConnections.flatMap((connection) => {
     if (
       !connection.fromSlug ||
@@ -180,10 +180,27 @@ test("every project shows its system connections and provides Markdown and PDF d
             ? connection.fromSlug
             : connection.toSlug,
         label: connection.label,
+        provider:
+          connection.kind === "integration"
+            ? connection.toSlug
+            : connection.fromSlug,
+        dashed: connection.kind === "shared-tool",
       },
     ];
   });
-  expect(mapEdges).toEqual(expectedMapEdges);
+  expect(mapEdges.map(({ color: _color, ...edge }) => edge)).toEqual(
+    expectedMapEdges,
+  );
+  const colorByProvider = new Map<string, string>();
+  for (const edge of mapEdges) {
+    const provider = edge.provider;
+    expect(provider).not.toBeNull();
+    const previousColor = colorByProvider.get(provider as string);
+    if (previousColor) expect(edge.color).toBe(previousColor);
+    else colorByProvider.set(provider as string, edge.color);
+  }
+  expect(new Set(colorByProvider.values()).size).toBe(colorByProvider.size);
+  expect(colorByProvider.size).toBe(5);
   await expect(map.getByText("System Concepts", { exact: false })).toHaveCount(
     0,
   );
@@ -197,7 +214,8 @@ test("every project shows its system connections and provides Markdown and PDF d
     .evaluateAll((nodes) =>
       nodes.map((node) => node.getAttribute("data-project-node")),
     );
-  expect(nodeSlugs.length).toBeGreaterThan(projects.length);
+  expect(nodeSlugs).toHaveLength(projects.length);
+  expect(new Set(nodeSlugs).size).toBe(projects.length);
   for (const slug of nodeSlugs) {
     expect(projects.some((project) => project.slug === slug)).toBe(true);
   }
