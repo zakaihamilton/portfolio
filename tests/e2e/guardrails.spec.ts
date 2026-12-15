@@ -1,5 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { projects } from "../../src/data/projects";
+import { projectSystems } from "../../src/data/project-systems";
 
 const sizes = [
   { name: "desktop-1280x800", width: 1280, height: 800 },
@@ -126,5 +128,72 @@ test("project detail and not-found pages match reviewed desktop and mobile layou
         caret: "hide",
       });
     }
+  }
+});
+
+test("every project shows its system connections and provides Markdown and PDF downloads", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const map = page.locator("#systems-map");
+  await expect(
+    map.getByRole("heading", { level: 3, name: "Connected products" }),
+  ).toBeVisible();
+  await expect(
+    map.getByRole("heading", { level: 3, name: "Shared tools and stack" }),
+  ).toBeVisible();
+  await expect(
+    map.getByText("System Concepts", { exact: false }),
+  ).toBeVisible();
+  await expect(
+    map.getByText("outside the featured projects").first(),
+  ).toBeVisible();
+  for (const project of projects) {
+    await expect(
+      map.getByRole("link", { name: project.name }).first(),
+    ).toBeVisible();
+  }
+
+  for (const project of projects) {
+    const system = projectSystems[project.slug];
+    expect(system, `${project.slug} system data`).toBeDefined();
+    await page.goto(`/projects/${project.slug}`);
+    await expect(
+      page.getByRole("heading", {
+        level: 2,
+        name: `How ${project.name} fits together`,
+      }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 3, name: "Connections", exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Download PDF" }),
+    ).toHaveAttribute("href", `/projects/${project.slug}/summary.pdf`);
+    await expect(
+      page.getByRole("link", { name: "Download Markdown" }),
+    ).toHaveAttribute("href", `/projects/${project.slug}/summary.md`);
+
+    const markdownResponse = await page.request.get(
+      `/projects/${project.slug}/summary.md`,
+    );
+    expect(markdownResponse.ok()).toBe(true);
+    expect(markdownResponse.headers()["content-disposition"]).toContain(
+      `${project.slug}-summary.md`,
+    );
+    expect(await markdownResponse.text()).toContain("## Components");
+
+    const pdfResponse = await page.request.get(
+      `/projects/${project.slug}/summary.pdf`,
+    );
+    expect(pdfResponse.ok()).toBe(true);
+    expect(pdfResponse.headers()["content-type"]).toContain("application/pdf");
+    expect(pdfResponse.headers()["content-disposition"]).toContain(
+      `${project.slug}-summary.pdf`,
+    );
+    const pdf = await pdfResponse.body();
+    expect(pdf.subarray(0, 8).toString()).toBe("%PDF-1.4");
+    expect(pdf.toString("latin1")).toContain("/Count 1");
+    expect(pdf.toString("latin1")).toContain(project.name);
   }
 });

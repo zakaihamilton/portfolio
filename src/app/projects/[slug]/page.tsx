@@ -4,7 +4,9 @@ import { notFound } from "next/navigation";
 import { Icon } from "@/components/icon";
 import { ExternalLink, TechnologyTooltip } from "@/components/tooltip";
 import { ProjectVisual } from "@/components/project-visual";
+import { SystemDiagram } from "@/components/system-diagram";
 import { getProject, getProjectNeighbors, projects } from "@/data/projects";
+import { projectSystems } from "@/data/project-systems";
 import styles from "./page.module.css";
 
 type ProjectPageProps = {
@@ -45,6 +47,7 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
   }
 
   const neighbors = getProjectNeighbors(project.slug);
+  const system = projectSystems[project.slug];
 
   return (
     <main className={styles.main} id="main-content">
@@ -88,12 +91,26 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
               {project.resourceLabel} <Icon name="arrow-up-right" size={17} />
             </ExternalLink>
           ) : null}
+          <div className={styles.downloads}>
+            <span>Download project breakdown</span>
+            <a href={`/projects/${project.slug}/summary.pdf`}>Download PDF</a>
+            <a href={`/projects/${project.slug}/summary.md`}>
+              Download Markdown
+            </a>
+          </div>
         </div>
       </section>
 
       <div className={styles.visualWrap} data-reveal suppressHydrationWarning>
         <ProjectVisual project={project} variant="detail" priority />
       </div>
+
+      <section
+        aria-label={`${project.name} system diagram`}
+        className={styles.systemSection}
+      >
+        <SystemDiagram project={project} system={system} />
+      </section>
 
       <section
         aria-labelledby="details-title"

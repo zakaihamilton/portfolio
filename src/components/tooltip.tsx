@@ -116,12 +116,27 @@ function useTooltipState() {
   const wrapRef = useRef<HTMLSpanElement>(null);
   const tooltipRef = useRef<HTMLSpanElement>(null);
   useTooltipPosition(open, wrapRef, tooltipRef, setPosition);
-  return { tooltipId, open, setOpen, position, setPosition, wrapRef, tooltipRef };
+  return {
+    tooltipId,
+    open,
+    setOpen,
+    position,
+    setPosition,
+    wrapRef,
+    tooltipRef,
+  };
 }
 
 export function TechnologyTooltip({ name }: TechnologyTooltipProps) {
-  const { tooltipId, open, setOpen, position, setPosition, wrapRef, tooltipRef } =
-    useTooltipState();
+  const {
+    tooltipId,
+    open,
+    setOpen,
+    position,
+    setPosition,
+    wrapRef,
+    tooltipRef,
+  } = useTooltipState();
   const description =
     technologyDescriptions[name] ?? "Used to build this project.";
 
@@ -192,8 +207,15 @@ export function ExternalLink({
   className,
   label,
 }: ExternalLinkProps) {
-  const { tooltipId, open, setOpen, position, setPosition, wrapRef, tooltipRef } =
-    useTooltipState();
+  const {
+    tooltipId,
+    open,
+    setOpen,
+    position,
+    setPosition,
+    wrapRef,
+    tooltipRef,
+  } = useTooltipState();
   let destination = "external site";
 
   try {

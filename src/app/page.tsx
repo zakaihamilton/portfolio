@@ -4,6 +4,7 @@ import { Icon } from "@/components/icon";
 import { ExternalLink } from "@/components/tooltip";
 import { ProjectCard } from "@/components/project-card";
 import { ProjectVisual } from "@/components/project-visual";
+import { SystemsMap } from "@/components/systems-map";
 import { getProject, projectCount, projects } from "@/data/projects";
 import styles from "./page.module.css";
 
@@ -32,6 +33,9 @@ export default function HomePage() {
           <div className={styles.heroActions}>
             <Link className={styles.primaryAction} href="#work">
               See the projects <Icon name="arrow-down" size={18} />
+            </Link>
+            <Link className={styles.secondaryAction} href="#systems-map">
+              Explore the system map <Icon name="arrow-down" size={18} />
             </Link>
             <ExternalLink
               className={styles.secondaryAction}
@@ -95,6 +99,8 @@ export default function HomePage() {
           ))}
         </div>
       </section>
+
+      <SystemsMap />
 
       <section
         aria-labelledby="about-title"
