@@ -1,6 +1,10 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:3115";
+const isGitHubActions = process.env.GITHUB_ACTIONS === "true";
+const defaultPort = isGitHubActions ? "3115" : "3000";
+const baseURL =
+  process.env.PLAYWRIGHT_BASE_URL ?? `http://127.0.0.1:${defaultPort}`;
+const serverPort = new URL(baseURL).port || defaultPort;
 
 export default defineConfig({
   testDir: "./tests/e2e",
@@ -13,9 +17,9 @@ export default defineConfig({
   use: { baseURL, trace: "retain-on-failure", screenshot: "only-on-failure" },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
-    command: "npm run dev -- --hostname 127.0.0.1 --port 3115",
+    command: `npm run dev -- --hostname 127.0.0.1 --port ${serverPort}`,
     url: baseURL,
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: !isGitHubActions,
     timeout: 120_000,
   },
 });

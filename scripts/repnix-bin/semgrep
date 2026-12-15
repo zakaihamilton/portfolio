@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+
+if [ -z "${REPNIX_SEMGREP_BINARY:-}" ] || [ ! -x "$REPNIX_SEMGREP_BINARY" ]; then
+  echo "RepNix could not locate the configured Semgrep executable." >&2
+  exit 127
+fi
+
+exec "$REPNIX_SEMGREP_BINARY" "$@" --quiet
