@@ -100,16 +100,12 @@ const labelPositionByConnection: Record<string, number> = {
 function getConnectionPath(
   from: Point,
   to: Point,
-  bend: number,
   labelT: number,
 ): { d: string; label: Point } {
   const fromCenter = { x: from.x + cardWidth / 2, y: from.y + cardHeight / 2 };
   const toCenter = { x: to.x + cardWidth / 2, y: to.y + cardHeight / 2 };
   const dx = toCenter.x - fromCenter.x;
   const dy = toCenter.y - fromCenter.y;
-  const distance = Math.max(1, Math.hypot(dx, dy));
-  const ux = dx / distance;
-  const uy = dy / distance;
   const horizontal = Math.abs(dx) >= Math.abs(dy);
   const start = horizontal
     ? {
@@ -129,34 +125,13 @@ function getConnectionPath(
         x: toCenter.x,
         y: toCenter.y - (Math.sign(dy || 1) * cardHeight) / 2,
       };
-  const curve = distance * 0.34;
-  const px = -uy;
-  const py = ux;
-  const control1 = {
-    x: start.x + ux * curve + px * bend,
-    y: start.y + uy * curve + py * bend,
-  };
-  const control2 = {
-    x: end.x - ux * curve + px * bend,
-    y: end.y - uy * curve + py * bend,
-  };
-  const remaining = 1 - labelT;
   const label = {
-    x:
-      remaining ** 3 * start.x +
-      3 * remaining ** 2 * labelT * control1.x +
-      3 * remaining * labelT ** 2 * control2.x +
-      labelT ** 3 * end.x,
-    y:
-      remaining ** 3 * start.y +
-      3 * remaining ** 2 * labelT * control1.y +
-      3 * remaining * labelT ** 2 * control2.y +
-      labelT ** 3 * end.y -
-      6,
+    x: start.x + (end.x - start.x) * labelT,
+    y: start.y + (end.y - start.y) * labelT - 6,
   };
 
   return {
-    d: `M ${start.x} ${start.y} C ${control1.x} ${control1.y}, ${control2.x} ${control2.y}, ${end.x} ${end.y}`,
+    d: `M ${start.x} ${start.y} L ${end.x} ${end.y}`,
     label,
   };
 }
@@ -206,7 +181,7 @@ function ProjectGraph() {
         </li>
       </ul>
 
-      <div className={styles.diagramScroller}>
+      <div className={styles.diagramScroller} data-diagram-scroller>
         <svg
           aria-labelledby="systems-graph-title systems-graph-description"
           className={styles.graph}
@@ -250,20 +225,9 @@ function ProjectGraph() {
               return null;
             }
 
-            const relatedEdges = graphEdges.filter(
-              (candidate) =>
-                candidate.kind === edge.kind &&
-                candidate.fromSlug === edge.fromSlug,
-            );
-            const edgeIndex = relatedEdges.indexOf(edge);
-            const bend =
-              relatedEdges.length > 1
-                ? (edgeIndex - (relatedEdges.length - 1) / 2) * 22
-                : 0;
             const path = getConnectionPath(
               source,
               target,
-              bend,
               labelPositionByConnection[`${edge.fromSlug}->${edge.toSlug}`] ??
                 0.5,
             );
@@ -377,10 +341,10 @@ export function SystemsMap() {
         </p>
       </div>
       <p className={styles.scrollHint}>
-        On narrower screens, scroll the diagram horizontally to follow every
-        connection.
+        The diagram keeps a readable width on smaller screens. Scroll
+        horizontally to follow every connection.
       </p>
-      <div className={styles.map}>
+      <div className={styles.map} data-map-frame>
         <ProjectGraph />
       </div>
     </section>

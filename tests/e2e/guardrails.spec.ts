@@ -137,11 +137,22 @@ test("project detail and not-found pages match reviewed desktop and mobile layou
 test("every project shows its system connections and provides Markdown and PDF downloads", async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   const map = page.locator("#systems-map");
   const graph = map.locator('svg[data-graph="portfolio"]');
   await expect(graph).toHaveCount(1);
   await expect(graph).toBeVisible();
+  await expect(map.locator("[data-diagram-scroller]")).toHaveCSS(
+    "overflow-x",
+    "auto",
+  );
+  await expect(map.locator("[data-map-frame]")).toHaveCSS("overflow", "clip");
+  const pageWidth = await page.evaluate(() => ({
+    content: document.documentElement.scrollWidth,
+    viewport: document.documentElement.clientWidth,
+  }));
+  expect(pageWidth.content).toBe(pageWidth.viewport);
   await expect(graph.locator('[data-edge-kind="integration"]')).toHaveCount(12);
   await expect(graph.locator('[data-edge-kind="shared-tool"]')).toHaveCount(9);
   const projectSlugs = new Set(projects.map((project) => project.slug));
