@@ -256,6 +256,13 @@ test("every project shows its system connections and provides Markdown and PDF d
     );
   expect(nodeSlugs).toHaveLength(mapProjects.length);
   expect(new Set(nodeSlugs).size).toBe(mapProjects.length);
+  const peerovoY = await graph
+    .locator('[data-project-node="peerovo"] rect')
+    .getAttribute("y");
+  const shiftingFrontY = await graph
+    .locator('[data-project-node="shiftingfront"] rect')
+    .getAttribute("y");
+  expect(shiftingFrontY).toBe(peerovoY);
   for (const slug of nodeSlugs) {
     expect(mapProjects.some((project) => project.slug === slug)).toBe(true);
   }
