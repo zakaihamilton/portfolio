@@ -161,6 +161,55 @@ test("every project shows its system connections and provides Markdown and PDF d
       viewport: element.clientWidth,
     }));
   expect(graphWidth.content).toBe(graphWidth.viewport);
+  for (const diagram of [
+    graph,
+    map.locator('svg[data-graph="portfolio-desktop"]'),
+  ]) {
+    const topDownConnections = await diagram
+      .locator('[data-edge-to="jobatarium"], [data-edge-to="shiftingfront"]')
+      .evaluateAll((edges) =>
+        edges.map((edge) => {
+          const targetSlug = edge.getAttribute("data-edge-to");
+          const target = edge
+            .closest("svg")
+            ?.querySelector(`[data-project-node="${targetSlug}"] rect`);
+          const path = edge.getAttribute("d") ?? "";
+          const values = path.match(/-?\d+(?:\.\d+)?/g)?.map(Number) ?? [];
+          const points = Array.from({ length: values.length / 2 }, (_, index) =>
+            values.slice(index * 2, index * 2 + 2),
+          );
+          const end = points.at(-1);
+          const previous = points.at(-2);
+          const targetX = Number(target?.getAttribute("x"));
+          const targetY = Number(target?.getAttribute("y"));
+          const targetWidth = Number(target?.getAttribute("width"));
+
+          return {
+            valid: Boolean(
+              end &&
+              previous &&
+              target &&
+              end[0] === previous[0] &&
+              end[1] === targetY &&
+              previous[1] < end[1] &&
+              end[0] > targetX &&
+              end[0] < targetX + targetWidth,
+            ),
+            targetSlug,
+            end,
+            previous,
+            targetY,
+            targetX,
+            targetWidth,
+          };
+        }),
+      );
+    expect(topDownConnections.length).toBeGreaterThan(0);
+    expect(
+      topDownConnections.every(({ valid }) => valid),
+      JSON.stringify(topDownConnections),
+    ).toBe(true);
+  }
   const orthogonalRoutes = await graph
     .locator("[data-edge-kind]")
     .evaluateAll((edges) =>

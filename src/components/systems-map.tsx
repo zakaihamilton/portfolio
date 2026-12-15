@@ -16,6 +16,8 @@ type Route = {
   vertical?: boolean;
   fromSide?: Side;
   toSide?: Side;
+  toOffsetX?: number;
+  approachY?: number;
 };
 type GraphLayout = {
   name: "desktop" | "mobile";
@@ -46,40 +48,61 @@ const layouts: GraphLayout[] = [
       visitoring: { x: 620, y: 300 },
       peerovo: { x: 40, y: 600 },
       zakamurai: { x: 910, y: 50 },
-      jobatarium: { x: 910, y: 230 },
-      hostpresent: { x: 910, y: 410 },
+      jobatarium: { x: 910, y: 410 },
+      hostpresent: { x: 910, y: 500 },
       shiftingfront: { x: 910, y: 600 },
     },
     routes: {
       "perminister->postparticle": { laneX: 265 },
       "perminister->visitoring": { laneX: 285 },
-      "perminister->jobatarium": { laneX: 305, toSide: "top" },
+      "perminister->jobatarium": {
+        laneX: 940,
+        toSide: "top",
+        toOffsetX: -65,
+      },
       "nanogres->visitoring": { laneX: 560 },
-      "nanogres->jobatarium": { laneX: 580 },
+      "nanogres->jobatarium": {
+        laneX: 1005,
+        toSide: "top",
+        toOffsetX: 0,
+      },
       "peerovo->hostpresent": { laneX: 730 },
-      "peerovo->shiftingfront": { laneX: 730 },
+      "peerovo->shiftingfront": {
+        laneX: 960,
+        toSide: "top",
+        toOffsetX: -45,
+        approachY: 570,
+      },
       "visitoring->zakamurai": { laneX: 850 },
-      "visitoring->jobatarium": { laneX: 850, toSide: "top" },
+      "visitoring->jobatarium": {
+        laneX: 1075,
+        toSide: "top",
+        toOffsetX: 70,
+      },
       "visitoring->hostpresent": { laneX: 850, toSide: "top" },
-      "visitoring->shiftingfront": { laneX: 850, toSide: "top" },
+      "visitoring->shiftingfront": {
+        laneX: 1050,
+        toSide: "top",
+        toOffsetX: 45,
+      },
     },
   },
   {
     name: "mobile",
     width: 350,
-    height: 890,
+    height: 960,
     cardWidth: 140,
     cardHeight: 54,
     positions: {
       perminister: { x: 10, y: 40 },
       postparticle: { x: 200, y: 40 },
       nanogres: { x: 10, y: 210 },
-      jobatarium: { x: 200, y: 210 },
+      jobatarium: { x: 200, y: 550 },
       visitoring: { x: 10, y: 380 },
       zakamurai: { x: 200, y: 380 },
-      peerovo: { x: 10, y: 550 },
-      shiftingfront: { x: 200, y: 550 },
-      hostpresent: { x: 200, y: 720 },
+      peerovo: { x: 10, y: 720 },
+      shiftingfront: { x: 200, y: 720 },
+      hostpresent: { x: 200, y: 890 },
     },
     routes: {
       "perminister->visitoring": {
@@ -87,14 +110,35 @@ const layouts: GraphLayout[] = [
         fromSide: "right",
         toSide: "right",
       },
-      "perminister->jobatarium": { laneX: 175, toSide: "top" },
+      "perminister->jobatarium": {
+        laneX: 235,
+        toSide: "top",
+        toOffsetX: -35,
+      },
       "nanogres->visitoring": { vertical: true },
-      "nanogres->jobatarium": {},
+      "nanogres->jobatarium": {
+        laneX: 270,
+        toSide: "top",
+        toOffsetX: 0,
+      },
       "peerovo->hostpresent": { laneX: 175 },
-      "peerovo->shiftingfront": { laneX: 175 },
-      "visitoring->jobatarium": { laneX: 180, toSide: "bottom" },
+      "peerovo->shiftingfront": {
+        laneX: 215,
+        toSide: "top",
+        toOffsetX: -55,
+        approachY: 696,
+      },
+      "visitoring->jobatarium": {
+        laneX: 305,
+        toSide: "top",
+        toOffsetX: 35,
+      },
       "visitoring->hostpresent": { laneX: 180, toSide: "top" },
-      "visitoring->shiftingfront": { laneX: 190, toSide: "top" },
+      "visitoring->shiftingfront": {
+        laneX: 275,
+        toSide: "top",
+        toOffsetX: 5,
+      },
     },
   },
 ];
@@ -153,7 +197,8 @@ function getConnectionPath(
     if (side === "left") return { x: position.x, y: center.y };
     if (side === "right")
       return { x: position.x + layout.cardWidth, y: center.y };
-    if (side === "top") return { x: center.x, y: position.y };
+    if (side === "top")
+      return { x: center.x + (route.toOffsetX ?? 0), y: position.y };
     return { x: center.x, y: position.y + layout.cardHeight };
   };
   const sameColumn = Math.abs(fromCenter.x - toCenter.x) < 1;
@@ -179,7 +224,15 @@ function getConnectionPath(
   const start = getAnchor(from, fromCenter, fromSide);
   const end = getAnchor(to, toCenter, toSide);
   let points: Point[];
-  if (route.vertical) {
+  if (route.approachY !== undefined) {
+    points = [
+      start,
+      { x: route.laneX ?? start.x, y: start.y },
+      { x: route.laneX ?? start.x, y: route.approachY },
+      { x: end.x, y: route.approachY },
+      end,
+    ];
+  } else if (route.vertical) {
     points = [start, end];
   } else if (route.laneX !== undefined) {
     points = [
@@ -194,7 +247,13 @@ function getConnectionPath(
     const routeX = route.laneX ?? start.x + (end.x - start.x) / 2;
     points = [start, { x: routeX, y: start.y }, { x: routeX, y: end.y }, end];
   }
-  const path = points
+  const distinctPoints = points.filter(
+    (point, index) =>
+      index === 0 ||
+      point.x !== points[index - 1].x ||
+      point.y !== points[index - 1].y,
+  );
+  const path = distinctPoints
     .map((point, index) => `${index === 0 ? "M" : "L"} ${point.x} ${point.y}`)
     .join(" ");
   return path;
@@ -226,7 +285,7 @@ function DiagramSvg({ layout }: { layout: GraphLayout }) {
             markerHeight="8"
             markerWidth="8"
             orient="auto"
-            refX="7"
+            refX="8"
             refY="4"
             viewBox="0 0 8 8"
           >
