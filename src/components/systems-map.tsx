@@ -80,6 +80,23 @@ const graphHeight = 860;
 const cardWidth = 190;
 const cardHeight = 58;
 
+// Spread captions along their own paths so the denser center of the map stays
+// readable. Values are positions along the curve from provider to consumer.
+const labelPositionByConnection: Record<string, number> = {
+  "perminister->postparticle": 0.5,
+  "perminister->visitoring": 0.34,
+  "perminister->nanogres": 0.42,
+  "perminister->jobatarium": 0.7,
+  "nanogres->visitoring": 0.55,
+  "nanogres->jobatarium": 0.32,
+  "peerovo->hostpresent": 0.68,
+  "peerovo->shiftingfront": 0.52,
+  "visitoring->hostpresent": 0.58,
+  "visitoring->shiftingfront": 0.72,
+  "visitoring->zakamurai": 0.32,
+  "visitoring->jobatarium": 0.55,
+};
+
 function getConnectionPath(
   from: Point,
   to: Point,
@@ -247,7 +264,8 @@ function ProjectGraph() {
               source,
               target,
               bend,
-              edge.kind === "shared-tool" ? 0.72 : 0.5,
+              labelPositionByConnection[`${edge.fromSlug}->${edge.toSlug}`] ??
+                0.5,
             );
             const label = getShortLabel(edge.label);
 
