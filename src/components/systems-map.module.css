@@ -15,6 +15,7 @@
   grid-template-columns: minmax(0, 1.05fr) minmax(250px, 0.7fr);
   align-items: end;
   gap: 14px 40px;
+  margin-bottom: clamp(28px, 4vw, 48px);
 }
 
 .eyebrow {
@@ -74,8 +75,7 @@
   list-style: none;
 }
 
-.providerLegend,
-.kindLegend {
+.providerLegend {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -85,16 +85,11 @@
   color: var(--ink);
 }
 
-.providerKey,
-.solidKey {
+.providerKey {
   width: 25px;
   height: 0;
   flex: 0 0 25px;
   border-top: 3px solid var(--provider-color);
-}
-
-.solidKey {
-  border-top-color: var(--muted);
 }
 
 .provider_perminister {
@@ -149,6 +144,15 @@
 
 .graph marker path {
   fill: var(--provider-color);
+}
+
+.groupName {
+  fill: var(--muted);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  font-weight: 750;
+  letter-spacing: 0.01em;
+  pointer-events: none;
 }
 
 .projectRect {
@@ -236,5 +240,9 @@
 
   .projectName {
     font-size: 16px;
+  }
+
+  .groupName {
+    font-size: 15px;
   }
 }

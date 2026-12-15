@@ -165,67 +165,164 @@ test("every project shows its system connections and provides Markdown and PDF d
     graph,
     map.locator('svg[data-graph="portfolio-desktop"]'),
   ]) {
-    const topDownConnections = await diagram
-      .locator('[data-edge-to="jobatarium"], [data-edge-to="shiftingfront"]')
-      .evaluateAll((edges) =>
-        edges.map((edge) => {
-          const targetSlug = edge.getAttribute("data-edge-to");
-          const target = edge
-            .closest("svg")
-            ?.querySelector(`[data-project-node="${targetSlug}"] rect`);
-          const path = edge.getAttribute("d") ?? "";
-          const values = path.match(/-?\d+(?:\.\d+)?/g)?.map(Number) ?? [];
+    await expect(diagram.locator("[data-project-node]")).toHaveCount(9);
+    await expect(
+      diagram.locator('[data-graph-group="Upstream providers"]'),
+    ).toHaveCount(1);
+    await expect(
+      diagram.locator('[data-graph-group="Shared services"]'),
+    ).toHaveCount(1);
+    await expect(
+      diagram.locator('[data-graph-group="Products using them"]'),
+    ).toHaveCount(1);
+    const geometry = await diagram
+      .locator("[data-edge-kind]")
+      .evaluateAll((edges) => {
+        const svg = edges[0]?.closest("svg");
+        const nodes = Array.from(
+          svg?.querySelectorAll<SVGGElement>("[data-project-node]") ?? [],
+        ).map((node) => {
+          const rect = node.querySelector("rect");
+          return {
+            slug: node.getAttribute("data-project-node"),
+            x: Number(rect?.getAttribute("x")),
+            y: Number(rect?.getAttribute("y")),
+            width: Number(rect?.getAttribute("width")),
+            height: Number(rect?.getAttribute("height")),
+          };
+        });
+        const paths = edges.map((edge) => {
+          const values =
+            edge
+              .getAttribute("d")
+              ?.match(/-?\d+(?:\.\d+)?/g)
+              ?.map(Number) ?? [];
           const points = Array.from({ length: values.length / 2 }, (_, index) =>
             values.slice(index * 2, index * 2 + 2),
           );
+          const sourceSlug = edge.getAttribute("data-edge-from");
+          const targetSlug = edge.getAttribute("data-edge-to");
+          const target = nodes.find(({ slug }) => slug === targetSlug);
           const end = points.at(-1);
           const previous = points.at(-2);
-          const targetX = Number(target?.getAttribute("x"));
-          const targetY = Number(target?.getAttribute("y"));
-          const targetWidth = Number(target?.getAttribute("width"));
-
+          const endpoint = Boolean(
+            target &&
+            end &&
+            previous &&
+            ((end[0] === target.x &&
+              end[1] >= target.y &&
+              end[1] <= target.y + target.height &&
+              previous[0] < end[0] &&
+              previous[1] === end[1]) ||
+              (end[0] === target.x + target.width &&
+                end[1] >= target.y &&
+                end[1] <= target.y + target.height &&
+                previous[0] > end[0] &&
+                previous[1] === end[1]) ||
+              (end[1] === target.y &&
+                end[0] >= target.x &&
+                end[0] <= target.x + target.width &&
+                previous[1] < end[1] &&
+                previous[0] === end[0]) ||
+              (end[1] === target.y + target.height &&
+                end[0] >= target.x &&
+                end[0] <= target.x + target.width &&
+                previous[1] > end[1] &&
+                previous[0] === end[0])),
+          );
+          const orthogonal = points.slice(1).every((point, index) => {
+            const before = points[index];
+            return point[0] === before[0] || point[1] === before[1];
+          });
+          const blocked = points.slice(1).some((point, index) => {
+            const before = points[index];
+            return nodes.some((node) => {
+              if (node.slug === sourceSlug || node.slug === targetSlug)
+                return false;
+              if (point[0] === before[0]) {
+                return (
+                  point[0] > node.x &&
+                  point[0] < node.x + node.width &&
+                  Math.max(point[1], before[1]) > node.y &&
+                  Math.min(point[1], before[1]) < node.y + node.height
+                );
+              }
+              return (
+                point[1] > node.y &&
+                point[1] < node.y + node.height &&
+                Math.max(point[0], before[0]) > node.x &&
+                Math.min(point[0], before[0]) < node.x + node.width
+              );
+            });
+          });
+          const color = getComputedStyle(edge).stroke;
+          const segments = points.slice(1).map((point, index) => {
+            const before = points[index];
+            return point[0] === before[0]
+              ? {
+                  axis: "v",
+                  fixed: point[0],
+                  start: Math.min(point[1], before[1]),
+                  end: Math.max(point[1], before[1]),
+                  color,
+                }
+              : {
+                  axis: "h",
+                  fixed: point[1],
+                  start: Math.min(point[0], before[0]),
+                  end: Math.max(point[0], before[0]),
+                  color,
+                };
+          });
           return {
-            valid: Boolean(
-              end &&
-              previous &&
-              target &&
-              end[0] === previous[0] &&
-              end[1] === targetY &&
-              previous[1] < end[1] &&
-              end[0] > targetX &&
-              end[0] < targetX + targetWidth,
-            ),
+            sourceSlug,
             targetSlug,
-            end,
-            previous,
-            targetY,
-            targetX,
-            targetWidth,
+            points,
+            endpoint,
+            orthogonal,
+            blocked,
+            segments,
           };
-        }),
-      );
-    expect(topDownConnections.length).toBeGreaterThan(0);
-    expect(
-      topDownConnections.every(({ valid }) => valid),
-      JSON.stringify(topDownConnections),
-    ).toBe(true);
-  }
-  const orthogonalRoutes = await graph
-    .locator("[data-edge-kind]")
-    .evaluateAll((edges) =>
-      edges.map((edge) => {
-        const path = edge.getAttribute("d") ?? "";
-        const values = path.match(/-?\d+(?:\.\d+)?/g)?.map(Number) ?? [];
-        const points = Array.from({ length: values.length / 2 }, (_, index) =>
-          values.slice(index * 2, index * 2 + 2),
-        );
-        return points.slice(1).every((point, index) => {
-          const previous = points[index];
-          return point[0] === previous[0] || point[1] === previous[1];
         });
-      }),
-    );
-  expect(orthogonalRoutes.every(Boolean)).toBe(true);
+        const colorOverlaps = paths.flatMap((path, index) =>
+          paths
+            .slice(index + 1)
+            .flatMap((other) =>
+              path.segments.flatMap((segment) =>
+                other.segments
+                  .filter(
+                    (otherSegment) =>
+                      segment.color !== otherSegment.color &&
+                      segment.axis === otherSegment.axis &&
+                      segment.fixed === otherSegment.fixed &&
+                      Math.min(segment.end, otherSegment.end) >
+                        Math.max(segment.start, otherSegment.start),
+                  )
+                  .map(
+                    () =>
+                      `${path.sourceSlug}->${path.targetSlug} overlaps ${other.sourceSlug}->${other.targetSlug}`,
+                  ),
+              ),
+            ),
+        );
+        return {
+          nodes: nodes.map(({ slug }) => slug),
+          paths,
+          colorOverlaps,
+        };
+      });
+    expect(geometry.nodes).toHaveLength(9);
+    expect(new Set(geometry.nodes).size).toBe(9);
+    expect(geometry.paths).toHaveLength(12);
+    expect(geometry.paths.every(({ endpoint }) => endpoint)).toBe(true);
+    expect(
+      geometry.paths.filter(({ orthogonal }) => !orthogonal),
+      JSON.stringify(geometry.paths.filter(({ orthogonal }) => !orthogonal)),
+    ).toEqual([]);
+    expect(geometry.paths.every(({ blocked }) => !blocked)).toBe(true);
+    expect(geometry.colorOverlaps).toEqual([]);
+    await expect(diagram.locator("[data-edge-visible-label]")).toHaveCount(0);
+  }
   await expect(graph.locator('[data-edge-kind="integration"]')).toHaveCount(12);
   await expect(graph.locator('[data-edge-kind="shared-tool"]')).toHaveCount(0);
   const mapProjects = projects.filter((project) => project.slug !== "repnix");
@@ -297,6 +394,9 @@ test("every project shows its system connections and provides Markdown and PDF d
   );
   await expect(map.getByText("TypeScript", { exact: true })).toHaveCount(0);
   await expect(map.getByText("WebRTC", { exact: true })).toHaveCount(0);
+  await expect(
+    map.getByText("Product integration", { exact: true }),
+  ).toHaveCount(0);
   await expect(map.getByText("RepNix", { exact: true })).toHaveCount(0);
   const nodeSlugs = await graph
     .locator("[data-project-node]")
@@ -305,16 +405,14 @@ test("every project shows its system connections and provides Markdown and PDF d
     );
   expect(nodeSlugs).toHaveLength(mapProjects.length);
   expect(new Set(nodeSlugs).size).toBe(mapProjects.length);
-  const peerovoY = await graph
-    .locator('[data-project-node="peerovo"] rect')
-    .getAttribute("y");
-  const shiftingFrontY = await graph
-    .locator('[data-project-node="shiftingfront"] rect')
-    .getAttribute("y");
-  expect(shiftingFrontY).toBe(peerovoY);
   for (const slug of nodeSlugs) {
     expect(mapProjects.some((project) => project.slug === slug)).toBe(true);
   }
+  await expect(
+    map
+      .getByRole("list", { name: "Connections in this diagram" })
+      .locator("li"),
+  ).toHaveCount(12);
   for (const project of mapProjects) {
     await expect(
       map.getByRole("link", { name: project.name }).first(),

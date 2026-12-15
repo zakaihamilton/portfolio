@@ -12,13 +12,15 @@ type GraphEdge = {
 };
 type Side = "left" | "right" | "top" | "bottom";
 type Route = {
-  laneX?: number;
-  vertical?: boolean;
   fromSide?: Side;
   toSide?: Side;
+  fromOffsetX?: number;
+  fromOffsetY?: number;
   toOffsetX?: number;
-  approachY?: number;
+  toOffsetY?: number;
+  via?: Point[];
 };
+type GroupLabel = { label: string; x: number; y: number };
 type GraphLayout = {
   name: "desktop" | "mobile";
   width: number;
@@ -27,6 +29,7 @@ type GraphLayout = {
   cardHeight: number;
   positions: Record<string, Point>;
   routes: Record<string, Route>;
+  groups: GroupLabel[];
 };
 
 const projectBySlug = new Map(
@@ -38,108 +41,248 @@ const layouts: GraphLayout[] = [
   {
     name: "desktop",
     width: 1200,
-    height: 700,
+    height: 710,
     cardWidth: 190,
     cardHeight: 58,
     positions: {
-      perminister: { x: 40, y: 100 },
-      nanogres: { x: 330, y: 100 },
-      postparticle: { x: 330, y: 500 },
-      visitoring: { x: 620, y: 300 },
-      peerovo: { x: 40, y: 600 },
-      zakamurai: { x: 910, y: 50 },
-      jobatarium: { x: 910, y: 410 },
-      hostpresent: { x: 910, y: 500 },
-      shiftingfront: { x: 910, y: 600 },
+      perminister: { x: 40, y: 120 },
+      peerovo: { x: 40, y: 610 },
+      nanogres: { x: 410, y: 205 },
+      visitoring: { x: 410, y: 425 },
+      zakamurai: { x: 830, y: 90 },
+      postparticle: { x: 830, y: 190 },
+      jobatarium: { x: 830, y: 350 },
+      hostpresent: { x: 830, y: 490 },
+      shiftingfront: { x: 830, y: 610 },
     },
     routes: {
-      "perminister->postparticle": { laneX: 265 },
-      "perminister->visitoring": { laneX: 285 },
+      "perminister->nanogres": {
+        via: [
+          { x: 300, y: 149 },
+          { x: 300, y: 234 },
+        ],
+      },
+      "perminister->visitoring": {
+        via: [
+          { x: 300, y: 149 },
+          { x: 300, y: 454 },
+        ],
+      },
+      "perminister->postparticle": {
+        fromSide: "right",
+        toSide: "top",
+        via: [
+          { x: 300, y: 149 },
+          { x: 300, y: 160 },
+          { x: 925, y: 160 },
+        ],
+      },
       "perminister->jobatarium": {
-        laneX: 940,
+        fromSide: "right",
         toSide: "top",
-        toOffsetX: -65,
+        toOffsetX: -55,
+        via: [
+          { x: 300, y: 149 },
+          { x: 300, y: 315 },
+          { x: 870, y: 315 },
+        ],
       },
-      "nanogres->visitoring": { laneX: 560 },
+      "nanogres->visitoring": {
+        fromSide: "bottom",
+        toSide: "top",
+      },
       "nanogres->jobatarium": {
-        laneX: 1005,
+        fromSide: "bottom",
         toSide: "top",
-        toOffsetX: 0,
+        via: [
+          { x: 505, y: 290 },
+          { x: 925, y: 290 },
+        ],
       },
-      "peerovo->hostpresent": { laneX: 730 },
+      "peerovo->hostpresent": {
+        via: [
+          { x: 300, y: 639 },
+          { x: 300, y: 519 },
+        ],
+      },
       "peerovo->shiftingfront": {
-        laneX: 960,
         toSide: "top",
-        toOffsetX: -45,
-        approachY: 570,
+        toOffsetX: -40,
+        via: [
+          { x: 300, y: 639 },
+          { x: 300, y: 590 },
+          { x: 885, y: 590 },
+        ],
       },
-      "visitoring->zakamurai": { laneX: 850 },
+      "visitoring->zakamurai": {
+        fromSide: "right",
+        toSide: "top",
+        via: [
+          { x: 1040, y: 454 },
+          { x: 1040, y: 58 },
+          { x: 925, y: 58 },
+        ],
+      },
       "visitoring->jobatarium": {
-        laneX: 1075,
-        toSide: "top",
-        toOffsetX: 70,
+        fromSide: "right",
+        toSide: "left",
+        toOffsetY: 10,
+        via: [
+          { x: 700, y: 454 },
+          { x: 700, y: 389 },
+        ],
       },
-      "visitoring->hostpresent": { laneX: 850, toSide: "top" },
-      "visitoring->shiftingfront": {
-        laneX: 1050,
+      "visitoring->hostpresent": {
+        fromSide: "right",
         toSide: "top",
-        toOffsetX: 45,
+        via: [
+          { x: 1040, y: 454 },
+          { x: 925, y: 454 },
+        ],
+      },
+      "visitoring->shiftingfront": {
+        fromSide: "right",
+        toSide: "top",
+        toOffsetX: 40,
+        via: [
+          { x: 1040, y: 454 },
+          { x: 1040, y: 575 },
+          { x: 965, y: 575 },
+        ],
       },
     },
+    groups: [
+      { label: "Upstream providers", x: 40, y: 40 },
+      { label: "Shared services", x: 410, y: 40 },
+      { label: "Products using them", x: 830, y: 40 },
+    ],
   },
   {
     name: "mobile",
-    width: 350,
-    height: 960,
+    width: 410,
+    height: 870,
     cardWidth: 140,
     cardHeight: 54,
     positions: {
-      perminister: { x: 10, y: 40 },
-      postparticle: { x: 200, y: 40 },
-      nanogres: { x: 10, y: 210 },
-      jobatarium: { x: 200, y: 550 },
-      visitoring: { x: 10, y: 380 },
-      zakamurai: { x: 200, y: 380 },
-      peerovo: { x: 10, y: 720 },
-      shiftingfront: { x: 200, y: 720 },
-      hostpresent: { x: 200, y: 890 },
+      perminister: { x: 10, y: 74 },
+      peerovo: { x: 235, y: 74 },
+      nanogres: { x: 10, y: 254 },
+      visitoring: { x: 235, y: 254 },
+      postparticle: { x: 10, y: 450 },
+      zakamurai: { x: 235, y: 450 },
+      jobatarium: { x: 10, y: 630 },
+      hostpresent: { x: 235, y: 630 },
+      shiftingfront: { x: 128, y: 800 },
     },
     routes: {
+      "perminister->nanogres": {
+        fromSide: "bottom",
+        toSide: "top",
+        via: [
+          { x: 80, y: 160 },
+          { x: 180, y: 160 },
+          { x: 180, y: 244 },
+          { x: 80, y: 244 },
+        ],
+      },
       "perminister->visitoring": {
-        laneX: 160,
+        fromSide: "bottom",
+        toSide: "top",
+        via: [
+          { x: 80, y: 174 },
+          { x: 305, y: 174 },
+        ],
+      },
+      "perminister->postparticle": {
         fromSide: "right",
-        toSide: "right",
+        toSide: "top",
+        via: [
+          { x: 158, y: 101 },
+          { x: 158, y: 435 },
+          { x: 80, y: 435 },
+        ],
       },
       "perminister->jobatarium": {
-        laneX: 235,
+        fromSide: "right",
+        toSide: "top",
+        toOffsetX: -25,
+        via: [
+          { x: 158, y: 101 },
+          { x: 158, y: 580 },
+          { x: 55, y: 580 },
+        ],
+      },
+      "nanogres->visitoring": {},
+      "nanogres->jobatarium": {
+        fromSide: "bottom",
+        toSide: "top",
+        toOffsetX: 10,
+        via: [
+          { x: 80, y: 350 },
+          { x: 174, y: 350 },
+          { x: 174, y: 600 },
+          { x: 90, y: 600 },
+        ],
+      },
+      "peerovo->hostpresent": {
+        fromSide: "right",
+        toSide: "right",
+        via: [
+          { x: 382, y: 101 },
+          { x: 382, y: 657 },
+        ],
+      },
+      "peerovo->shiftingfront": {
+        fromSide: "right",
         toSide: "top",
         toOffsetX: -35,
+        via: [
+          { x: 382, y: 101 },
+          { x: 382, y: 760 },
+          { x: 163, y: 760 },
+        ],
       },
-      "nanogres->visitoring": { vertical: true },
-      "nanogres->jobatarium": {
-        laneX: 270,
+      "visitoring->zakamurai": {
+        fromSide: "bottom",
         toSide: "top",
-        toOffsetX: 0,
-      },
-      "peerovo->hostpresent": { laneX: 175 },
-      "peerovo->shiftingfront": {
-        laneX: 215,
-        toSide: "top",
-        toOffsetX: -55,
-        approachY: 696,
       },
       "visitoring->jobatarium": {
-        laneX: 305,
+        fromSide: "bottom",
         toSide: "top",
-        toOffsetX: 35,
+        toOffsetX: 45,
+        via: [
+          { x: 305, y: 330 },
+          { x: 211, y: 330 },
+          { x: 211, y: 620 },
+          { x: 125, y: 620 },
+        ],
       },
-      "visitoring->hostpresent": { laneX: 180, toSide: "top" },
-      "visitoring->shiftingfront": {
-        laneX: 275,
+      "visitoring->hostpresent": {
+        fromSide: "bottom",
         toSide: "top",
-        toOffsetX: 5,
+        toOffsetX: -35,
+        via: [
+          { x: 305, y: 330 },
+          { x: 211, y: 330 },
+          { x: 211, y: 585 },
+          { x: 270, y: 585 },
+        ],
+      },
+      "visitoring->shiftingfront": {
+        fromSide: "right",
+        toSide: "top",
+        via: [
+          { x: 400, y: 281 },
+          { x: 400, y: 770 },
+          { x: 198, y: 770 },
+        ],
       },
     },
+    groups: [
+      { label: "Upstream providers", x: 10, y: 32 },
+      { label: "Shared services", x: 10, y: 212 },
+      { label: "Products using them", x: 10, y: 408 },
+    ],
   },
 ];
 
@@ -197,8 +340,7 @@ function getConnectionPath(
     if (side === "left") return { x: position.x, y: center.y };
     if (side === "right")
       return { x: position.x + layout.cardWidth, y: center.y };
-    if (side === "top")
-      return { x: center.x + (route.toOffsetX ?? 0), y: position.y };
+    if (side === "top") return { x: center.x, y: position.y };
     return { x: center.x, y: position.y + layout.cardHeight };
   };
   const sameColumn = Math.abs(fromCenter.x - toCenter.x) < 1;
@@ -223,30 +365,15 @@ function getConnectionPath(
         : "right");
   const start = getAnchor(from, fromCenter, fromSide);
   const end = getAnchor(to, toCenter, toSide);
-  let points: Point[];
-  if (route.approachY !== undefined) {
-    points = [
-      start,
-      { x: route.laneX ?? start.x, y: start.y },
-      { x: route.laneX ?? start.x, y: route.approachY },
-      { x: end.x, y: route.approachY },
-      end,
-    ];
-  } else if (route.vertical) {
-    points = [start, end];
-  } else if (route.laneX !== undefined) {
-    points = [
-      start,
-      { x: route.laneX, y: start.y },
-      { x: route.laneX, y: end.y },
-      end,
-    ];
-  } else if (sameColumn || sameRow) {
-    points = [start, end];
-  } else {
-    const routeX = route.laneX ?? start.x + (end.x - start.x) / 2;
-    points = [start, { x: routeX, y: start.y }, { x: routeX, y: end.y }, end];
-  }
+  start.x += route.fromOffsetX ?? 0;
+  start.y += route.fromOffsetY ?? 0;
+  end.x += route.toOffsetX ?? 0;
+  end.y += route.toOffsetY ?? 0;
+  const points = route.via
+    ? [start, ...route.via, end]
+    : sameColumn || sameRow
+      ? [start, end]
+      : [start, { x: end.x, y: start.y }, end];
   const distinctPoints = points.filter(
     (point, index) =>
       index === 0 ||
@@ -273,8 +400,10 @@ function DiagramSvg({ layout }: { layout: GraphLayout }) {
         Portfolio project connections
       </title>
       <desc id={`systems-graph-${layout.name}-description`}>
-        Nine featured projects appear once. Right-angle solid lines show product
-        integrations. Line color identifies each service provider.
+        Nine featured projects appear once in three stages: upstream providers,
+        shared services, and products using them. Solid right-angle arrows point
+        from provider to consumer. Line color identifies the service provider;
+        full connection descriptions follow the diagram.
       </desc>
       <defs>
         {providers.map(({ project }) => (
@@ -283,6 +412,7 @@ function DiagramSvg({ layout }: { layout: GraphLayout }) {
             id={`systems-map-${layout.name}-arrow-${project.slug}`}
             key={project.slug}
             markerHeight="8"
+            markerUnits="userSpaceOnUse"
             markerWidth="8"
             orient="auto"
             refX="8"
@@ -294,43 +424,17 @@ function DiagramSvg({ layout }: { layout: GraphLayout }) {
         ))}
       </defs>
 
-      {graphEdges.map((edge) => {
-        const source = layout.positions[edge.fromSlug];
-        const target = layout.positions[edge.toSlug];
-        const project = projectBySlug.get(edge.fromSlug);
-        const destination = projectBySlug.get(edge.toSlug);
-        const provider = projectBySlug.get(edge.providerSlug);
-
-        if (!source || !target || !project || !destination || !provider) {
-          return null;
-        }
-
-        const path = getConnectionPath(
-          source,
-          target,
-          layout,
-          layout.routes[`${edge.fromSlug}->${edge.toSlug}`] ?? {},
-        );
-
-        return (
-          <g key={`${edge.kind}-${edge.fromSlug}-${edge.toSlug}`}>
-            <path
-              className={`${styles.edge} ${styles[`provider_${edge.providerSlug}`]}`}
-              d={path}
-              data-edge-from={edge.fromSlug}
-              data-edge-kind={edge.kind}
-              data-edge-label={edge.label}
-              data-edge-provider={edge.providerSlug}
-              data-edge-to={edge.toSlug}
-              markerEnd={`url(#systems-map-${layout.name}-arrow-${edge.providerSlug})`}
-            >
-              <title>
-                {`${project.name} to ${destination.name}: ${edge.label}; provided by ${provider.name}`}
-              </title>
-            </path>
-          </g>
-        );
-      })}
+      {layout.groups.map((group) => (
+        <text
+          className={styles.groupName}
+          data-graph-group={group.label}
+          key={group.label}
+          x={group.x}
+          y={group.y}
+        >
+          {group.label}
+        </text>
+      ))}
 
       {projects.map((project) => {
         const position = layout.positions[project.slug];
@@ -363,6 +467,43 @@ function DiagramSvg({ layout }: { layout: GraphLayout }) {
           </a>
         );
       })}
+
+      {graphEdges.map((edge) => {
+        const source = layout.positions[edge.fromSlug];
+        const target = layout.positions[edge.toSlug];
+        const project = projectBySlug.get(edge.fromSlug);
+        const destination = projectBySlug.get(edge.toSlug);
+        const provider = projectBySlug.get(edge.providerSlug);
+
+        if (!source || !target || !project || !destination || !provider) {
+          return null;
+        }
+
+        const path = getConnectionPath(
+          source,
+          target,
+          layout,
+          layout.routes[`${edge.fromSlug}->${edge.toSlug}`] ?? {},
+        );
+
+        return (
+          <path
+            className={`${styles.edge} ${styles[`provider_${edge.providerSlug}`]}`}
+            d={path}
+            data-edge-from={edge.fromSlug}
+            data-edge-kind={edge.kind}
+            data-edge-label={edge.label}
+            data-edge-provider={edge.providerSlug}
+            data-edge-to={edge.toSlug}
+            key={`${edge.kind}-${edge.fromSlug}-${edge.toSlug}`}
+            markerEnd={`url(#systems-map-${layout.name}-arrow-${edge.providerSlug})`}
+          >
+            <title>
+              {`${project.name} to ${destination.name}: ${edge.label}; provided by ${provider.name}`}
+            </title>
+          </path>
+        );
+      })}
     </svg>
   );
 }
@@ -382,10 +523,6 @@ function ProjectGraph() {
             </span>
           </li>
         ))}
-        <li className={styles.kindLegend}>
-          <i aria-hidden="true" className={styles.solidKey} /> Product
-          integration
-        </li>
       </ul>
       <div className={styles.graphContainer} data-graph-container>
         {layouts.map((layout) => (
