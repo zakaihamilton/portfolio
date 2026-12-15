@@ -81,6 +81,42 @@
   text-decoration: none;
 }
 
+.downloads {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-left: 4px;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.downloads span {
+  width: 100%;
+  font-weight: 650;
+}
+
+.downloads a {
+  min-height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--violet);
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.downloads a:hover {
+  border-color: var(--violet);
+  color: var(--orange);
+}
+
+.downloads a:focus-visible {
+  outline: 3px solid var(--orange);
+  outline-offset: 3px;
+}
+
 .primaryLink {
   padding: 0 18px;
   border-radius: 999px;
@@ -116,6 +152,10 @@
   border-radius: 20px;
   background: var(--surface);
   box-shadow: 0 16px 44px var(--shadow);
+}
+
+.systemSection {
+  padding-top: clamp(38px, 6vw, 76px);
 }
 
 .details {

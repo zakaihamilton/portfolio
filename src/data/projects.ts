@@ -19,6 +19,25 @@ export type Project = {
   resourceLabel?: string;
 };
 
+type SystemBlock = {
+  id: string;
+  name: string;
+  description: string;
+  technologies: string[];
+};
+
+type SystemFlow = {
+  from: string;
+  to: string;
+  label: string;
+};
+
+export type ProjectSystem = {
+  overview: string;
+  blocks: SystemBlock[];
+  flows: SystemFlow[];
+};
+
 export const projects: Project[] = [
   {
     slug: "shiftingfront",

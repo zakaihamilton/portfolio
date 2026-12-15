@@ -4,6 +4,7 @@ import { Icon } from "@/components/icon";
 import { ExternalLink } from "@/components/tooltip";
 import { ProjectCard } from "@/components/project-card";
 import { ProjectVisual } from "@/components/project-visual";
+import { SystemsMap } from "@/components/systems-map";
 import { getProject, projectCount, projects } from "@/data/projects";
 import styles from "./page.module.css";
 
@@ -32,6 +33,9 @@ export default function HomePage() {
           <div className={styles.heroActions}>
             <Link className={styles.primaryAction} href="#work">
               See the projects <Icon name="arrow-down" size={18} />
+            </Link>
+            <Link className={styles.secondaryAction} href="#systems-map">
+              Explore the system map <Icon name="arrow-down" size={18} />
             </Link>
             <ExternalLink
               className={styles.secondaryAction}
@@ -78,7 +82,7 @@ export default function HomePage() {
           data-reveal
           suppressHydrationWarning
         >
-          <h2 id="work-title">
+          <h2 className="displayHeading" id="work-title">
             {projectCount} projects. <em>Many ways to make a mess useful.</em>
           </h2>
           <p>
@@ -96,13 +100,15 @@ export default function HomePage() {
         </div>
       </section>
 
+      <SystemsMap />
+
       <section
         aria-labelledby="about-title"
         className={styles.about}
         id="about"
       >
         <div className={styles.aboutCopy} data-reveal suppressHydrationWarning>
-          <h2 id="about-title">
+          <h2 className="displayHeading" id="about-title">
             I turn complex ideas into <em>useful software.</em>
           </h2>
           <p>
@@ -133,7 +139,7 @@ export default function HomePage() {
         data-reveal
         suppressHydrationWarning
       >
-        <h2 id="contact-title">
+        <h2 className="displayHeading" id="contact-title">
           Got a good <em>problem?</em>
         </h2>
         <p>Browse the code, try a project, or see what I’m building next.</p>

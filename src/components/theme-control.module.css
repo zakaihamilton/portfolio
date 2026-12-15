@@ -40,25 +40,7 @@
   z-index: 21;
   top: calc(100% + 9px);
   right: 0;
-  width: max-content;
   max-width: min(260px, calc(100vw - 32px));
-  padding: 9px 12px;
-  transform: translateY(-4px);
-  border: 1px solid var(--line);
-  border-radius: 11px;
-  background: var(--tooltip-bg);
-  box-shadow: 0 8px 24px var(--shadow);
-  color: var(--tooltip-ink);
-  font-size: 0.95rem;
-  font-weight: 500;
-  line-height: 1.4;
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transition:
-    opacity 130ms ease,
-    transform 130ms ease,
-    visibility 130ms;
 }
 
 .control:not([data-open="true"]) .trigger:hover + .tooltip,
