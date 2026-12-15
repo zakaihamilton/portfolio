@@ -8,6 +8,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { Icon } from "@/components/icon";
+import tooltipStyles from "./floating-tooltip.module.css";
 import styles from "./theme-control.module.css";
 
 const themes = ["system", "light", "dark"] as const;
@@ -136,7 +137,11 @@ export function ThemeControl() {
           size={20}
         />
       </button>
-      <span className={styles.tooltip} id={tooltipId} role="tooltip">
+      <span
+        className={`${styles.tooltip} ${tooltipStyles.surface}`}
+        id={tooltipId}
+        role="tooltip"
+      >
         Choose System, Light, or Dark.
       </span>
       {open ? (

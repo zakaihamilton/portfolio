@@ -19,14 +19,14 @@ export type Project = {
   resourceLabel?: string;
 };
 
-export type SystemBlock = {
+type SystemBlock = {
   id: string;
   name: string;
   description: string;
   technologies: string[];
 };
 
-export type SystemFlow = {
+type SystemFlow = {
   from: string;
   to: string;
   label: string;

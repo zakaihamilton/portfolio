@@ -28,20 +28,6 @@
   text-transform: uppercase;
 }
 
-.heading h2 {
-  margin: 0;
-  font-family: var(--font-serif);
-  font-size: clamp(2.9rem, 5.2vw, 5rem);
-  font-weight: 400;
-  letter-spacing: -0.04em;
-  line-height: 1.02;
-}
-
-.heading h2 em {
-  color: var(--violet);
-  font-weight: 400;
-}
-
 .heading > p:last-child {
   max-width: 46ch;
   margin: 0 0 3px;

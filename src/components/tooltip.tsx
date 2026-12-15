@@ -8,6 +8,7 @@ import {
   type PointerEvent,
   type ReactNode,
 } from "react";
+import tooltipStyles from "./floating-tooltip.module.css";
 import styles from "./tooltip.module.css";
 
 type TooltipPosition = { left: number; top: number };
@@ -182,7 +183,7 @@ export function TechnologyTooltip({ name }: TechnologyTooltipProps) {
         {name}
       </button>
       <span
-        className={styles.tooltip}
+        className={`${styles.tooltip} ${tooltipStyles.surface}`}
         id={tooltipId}
         ref={tooltipRef}
         role="tooltip"
@@ -257,7 +258,7 @@ export function ExternalLink({
         {children}
       </a>
       <span
-        className={styles.tooltip}
+        className={`${styles.tooltip} ${tooltipStyles.surface}`}
         id={tooltipId}
         ref={tooltipRef}
         role="tooltip"

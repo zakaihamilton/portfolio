@@ -82,7 +82,7 @@ export default function HomePage() {
           data-reveal
           suppressHydrationWarning
         >
-          <h2 id="work-title">
+          <h2 className="displayHeading" id="work-title">
             {projectCount} projects. <em>Many ways to make a mess useful.</em>
           </h2>
           <p>
@@ -108,7 +108,7 @@ export default function HomePage() {
         id="about"
       >
         <div className={styles.aboutCopy} data-reveal suppressHydrationWarning>
-          <h2 id="about-title">
+          <h2 className="displayHeading" id="about-title">
             I turn complex ideas into <em>useful software.</em>
           </h2>
           <p>
@@ -139,7 +139,7 @@ export default function HomePage() {
         data-reveal
         suppressHydrationWarning
       >
-        <h2 id="contact-title">
+        <h2 className="displayHeading" id="contact-title">
           Got a good <em>problem?</em>
         </h2>
         <p>Browse the code, try a project, or see what I’m building next.</p>

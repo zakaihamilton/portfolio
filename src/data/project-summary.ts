@@ -1,5 +1,16 @@
 import type { Project, ProjectSystem } from "@/data/projects";
 
+function getFlowNames(
+  system: ProjectSystem,
+  flow: ProjectSystem["flows"][number],
+) {
+  return {
+    from:
+      system.blocks.find((block) => block.id === flow.from)?.name ?? flow.from,
+    to: system.blocks.find((block) => block.id === flow.to)?.name ?? flow.to,
+  };
+}
+
 export function projectSummaryMarkdown(
   project: Project,
   system: ProjectSystem,
@@ -12,11 +23,7 @@ export function projectSummaryMarkdown(
     .join("\n\n");
   const flows = system.flows
     .map((flow) => {
-      const from =
-        system.blocks.find((block) => block.id === flow.from)?.name ??
-        flow.from;
-      const to =
-        system.blocks.find((block) => block.id === flow.to)?.name ?? flow.to;
+      const { from, to } = getFlowNames(system, flow);
       return `- **${from} → ${to}:** ${flow.label}`;
     })
     .join("\n");
@@ -137,10 +144,7 @@ export function projectSummaryPdf(project: Project, system: ProjectSystem) {
 
   addSection("Connections");
   for (const flow of system.flows) {
-    const from =
-      system.blocks.find((block) => block.id === flow.from)?.name ?? flow.from;
-    const to =
-      system.blocks.find((block) => block.id === flow.to)?.name ?? flow.to;
+    const { from, to } = getFlowNames(system, flow);
     addWrapped(`${from} -> ${to}: ${flow.label}`, 7.8, 106, 10);
   }
 

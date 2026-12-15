@@ -560,7 +560,7 @@ export function SystemsMap() {
     >
       <div className={styles.heading}>
         <p className={styles.eyebrow}>Across the portfolio</p>
-        <h2 id="systems-map-title">
+        <h2 className="displayHeading" id="systems-map-title">
           The systems <em>behind the projects.</em>
         </h2>
         <p>

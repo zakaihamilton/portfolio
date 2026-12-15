@@ -26,10 +26,7 @@
   line-height: 0.99;
 }
 
-.hero h1 em,
-.sectionHeading h2 em,
-.about h2 em,
-.closing h2 em {
+.hero h1 em {
   color: var(--violet);
   font-weight: 400;
   font-style: italic;
@@ -174,17 +171,6 @@
   align-items: end;
   gap: 40px;
   margin-bottom: 48px;
-}
-
-.sectionHeading h2,
-.about h2,
-.closing h2 {
-  margin: 0;
-  font-family: var(--font-serif);
-  font-size: clamp(2.9rem, 5.2vw, 5rem);
-  font-weight: 400;
-  letter-spacing: -0.04em;
-  line-height: 1.02;
 }
 
 .sectionHeading h2 {
@@ -428,9 +414,12 @@
     padding: 76px 0 94px;
   }
 
-  .sectionHeading h2,
   .about h2,
   .closing h2 {
+    font-size: clamp(2.8rem, 11.6vw, 4.1rem);
+  }
+
+  .sectionHeading h2 {
     font-size: clamp(2.8rem, 11.6vw, 4.1rem);
   }
 
