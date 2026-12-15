@@ -1,7 +1,10 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { projects } from "../../src/data/projects";
-import { projectSystems } from "../../src/data/project-systems";
+import {
+  portfolioConnections,
+  projectSystems,
+} from "../../src/data/project-systems";
 
 const sizes = [
   { name: "desktop-1280x800", width: 1280, height: 800 },
@@ -142,17 +145,72 @@ test("every project shows its system connections and provides Markdown and PDF d
   await expect(
     map.getByRole("heading", { level: 3, name: "Shared tools and stack" }),
   ).toBeVisible();
-  await expect(
-    map.getByText("System Concepts", { exact: false }),
-  ).toBeVisible();
-  await expect(
-    map.getByText("outside the featured projects").first(),
-  ).toBeVisible();
+  await expect(map.locator('svg[data-graph="integration"]')).toHaveCount(4);
+  await expect(map.locator('svg[data-graph="shared-tool"]')).toHaveCount(1);
+  await expect(map.locator('[data-edge-kind="integration"]')).toHaveCount(12);
+  await expect(map.locator('[data-edge-kind="shared-tool"]')).toHaveCount(9);
+  const projectSlugs = new Set(projects.map((project) => project.slug));
+  const mapEdges = await map.locator("[data-edge-kind]").evaluateAll((edges) =>
+    edges.map((edge) => ({
+      kind: edge.getAttribute("data-edge-kind"),
+      from: edge.getAttribute("data-edge-from"),
+      to: edge.getAttribute("data-edge-to"),
+      label: edge.getAttribute("data-edge-label"),
+    })),
+  );
+  const expectedMapEdges = portfolioConnections.flatMap((connection) => {
+    if (
+      !connection.fromSlug ||
+      !connection.toSlug ||
+      !projectSlugs.has(connection.fromSlug) ||
+      !projectSlugs.has(connection.toSlug)
+    ) {
+      return [];
+    }
+
+    return [
+      {
+        kind: connection.kind,
+        from:
+          connection.kind === "integration"
+            ? connection.toSlug
+            : connection.fromSlug,
+        to:
+          connection.kind === "integration"
+            ? connection.fromSlug
+            : connection.toSlug,
+        label: connection.label,
+      },
+    ];
+  });
+  expect(mapEdges).toEqual(expectedMapEdges);
+  await expect(map.getByText("System Concepts", { exact: false })).toHaveCount(
+    0,
+  );
+  await expect(map.getByText("Portfolio site", { exact: false })).toHaveCount(
+    0,
+  );
+  await expect(map.getByText("TypeScript", { exact: true })).toHaveCount(0);
+  await expect(map.getByText("WebRTC", { exact: true })).toHaveCount(0);
+  const nodeSlugs = await map
+    .locator("[data-project-node]")
+    .evaluateAll((nodes) =>
+      nodes.map((node) => node.getAttribute("data-project-node")),
+    );
+  expect(nodeSlugs.length).toBeGreaterThan(projects.length);
+  for (const slug of nodeSlugs) {
+    expect(projects.some((project) => project.slug === slug)).toBe(true);
+  }
   for (const project of projects) {
     await expect(
       map.getByRole("link", { name: project.name }).first(),
     ).toBeVisible();
   }
+  const firstProjectLink = map.locator("[data-project-node]").first();
+  await firstProjectLink.focus();
+  await expect(firstProjectLink).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(map.locator("[data-project-node]").nth(1)).toBeFocused();
 
   for (const project of projects) {
     const system = projectSystems[project.slug];
