@@ -7,8 +7,24 @@ type GraphEdge = {
   fromSlug: string;
   toSlug: string;
   providerSlug: string;
-  kind: "integration" | "shared-tool";
+  kind: "integration";
   label: string;
+};
+type Side = "left" | "right" | "top" | "bottom";
+type Route = {
+  laneX?: number;
+  vertical?: boolean;
+  fromSide?: Side;
+  toSide?: Side;
+};
+type GraphLayout = {
+  name: "desktop" | "mobile";
+  width: number;
+  height: number;
+  cardWidth: number;
+  cardHeight: number;
+  positions: Record<string, Point>;
+  routes: Record<string, Route>;
 };
 
 const projectBySlug = new Map(
@@ -16,47 +32,92 @@ const projectBySlug = new Map(
 );
 const projectSlugs = new Set(projectBySlug.keys());
 
-const projectPositions: Record<string, Point> = {
-  perminister: { x: 70, y: 78 },
-  postparticle: { x: 505, y: 78 },
-  zakamurai: { x: 940, y: 78 },
-  nanogres: { x: 70, y: 300 },
-  visitoring: { x: 505, y: 300 },
-  hostpresent: { x: 940, y: 300 },
-  peerovo: { x: 70, y: 522 },
-  jobatarium: { x: 505, y: 522 },
-  shiftingfront: { x: 940, y: 522 },
-  repnix: { x: 505, y: 744 },
-};
+const layouts: GraphLayout[] = [
+  {
+    name: "desktop",
+    width: 1200,
+    height: 700,
+    cardWidth: 190,
+    cardHeight: 58,
+    positions: {
+      perminister: { x: 40, y: 100 },
+      nanogres: { x: 330, y: 100 },
+      postparticle: { x: 330, y: 500 },
+      visitoring: { x: 620, y: 300 },
+      peerovo: { x: 40, y: 600 },
+      zakamurai: { x: 910, y: 50 },
+      jobatarium: { x: 910, y: 230 },
+      hostpresent: { x: 910, y: 410 },
+      shiftingfront: { x: 910, y: 590 },
+    },
+    routes: {
+      "perminister->postparticle": { laneX: 265 },
+      "perminister->visitoring": { laneX: 285 },
+      "perminister->jobatarium": { laneX: 305, toSide: "top" },
+      "nanogres->visitoring": { laneX: 560 },
+      "nanogres->jobatarium": { laneX: 580 },
+      "peerovo->hostpresent": { laneX: 700 },
+      "peerovo->shiftingfront": { laneX: 760 },
+      "visitoring->zakamurai": { laneX: 820 },
+      "visitoring->jobatarium": { laneX: 840, toSide: "top" },
+      "visitoring->hostpresent": { laneX: 860, toSide: "top" },
+      "visitoring->shiftingfront": { laneX: 880, toSide: "top" },
+    },
+  },
+  {
+    name: "mobile",
+    width: 350,
+    height: 820,
+    cardWidth: 140,
+    cardHeight: 54,
+    positions: {
+      perminister: { x: 10, y: 40 },
+      postparticle: { x: 200, y: 40 },
+      nanogres: { x: 10, y: 210 },
+      jobatarium: { x: 200, y: 210 },
+      visitoring: { x: 10, y: 380 },
+      zakamurai: { x: 200, y: 380 },
+      peerovo: { x: 10, y: 550 },
+      hostpresent: { x: 200, y: 550 },
+      shiftingfront: { x: 200, y: 720 },
+    },
+    routes: {
+      "perminister->visitoring": {
+        laneX: 160,
+        fromSide: "right",
+        toSide: "right",
+      },
+      "perminister->jobatarium": { laneX: 175, toSide: "top" },
+      "nanogres->visitoring": { vertical: true },
+      "nanogres->jobatarium": {},
+      "peerovo->hostpresent": {},
+      "peerovo->shiftingfront": { laneX: 180 },
+      "visitoring->jobatarium": { laneX: 170, toSide: "bottom" },
+      "visitoring->hostpresent": { laneX: 180, toSide: "top" },
+      "visitoring->shiftingfront": { laneX: 190, toSide: "top" },
+    },
+  },
+];
 
 const graphEdges: GraphEdge[] = portfolioConnections.flatMap(
   (connection): GraphEdge[] => {
     if (
+      connection.kind !== "integration" ||
       !connection.fromSlug ||
       !connection.toSlug ||
+      connection.fromSlug === "repnix" ||
+      connection.toSlug === "repnix" ||
       !projectSlugs.has(connection.fromSlug) ||
       !projectSlugs.has(connection.toSlug)
     ) {
       return [];
     }
 
-    if (connection.kind === "integration") {
-      return [
-        {
-          fromSlug: connection.toSlug,
-          toSlug: connection.fromSlug,
-          providerSlug: connection.toSlug,
-          kind: connection.kind,
-          label: connection.label,
-        },
-      ];
-    }
-
     return [
       {
-        fromSlug: connection.fromSlug,
-        toSlug: connection.toSlug,
-        providerSlug: connection.fromSlug,
+        fromSlug: connection.toSlug,
+        toSlug: connection.fromSlug,
+        providerSlug: connection.toSlug,
         kind: connection.kind,
         label: connection.label,
       },
@@ -69,92 +130,182 @@ const providers = [
   { slug: "nanogres", service: "Database service" },
   { slug: "peerovo", service: "Peer connections" },
   { slug: "visitoring", service: "Website analytics" },
-  { slug: "repnix", service: "Repository health checks" },
 ].flatMap(({ slug, service }) => {
   const project = projectBySlug.get(slug);
   return project ? [{ project, service }] : [];
 });
 
-const graphWidth = 1200;
-const graphHeight = 860;
-const cardWidth = 190;
-const cardHeight = 58;
-
-// Spread captions along their own paths so the denser center of the map stays
-// readable. Values are positions along the curve from provider to consumer.
-const labelPositionByConnection: Record<string, number> = {
-  "perminister->postparticle": 0.5,
-  "perminister->visitoring": 0.34,
-  "perminister->nanogres": 0.42,
-  "perminister->jobatarium": 0.7,
-  "nanogres->visitoring": 0.55,
-  "nanogres->jobatarium": 0.32,
-  "peerovo->hostpresent": 0.68,
-  "peerovo->shiftingfront": 0.52,
-  "visitoring->hostpresent": 0.58,
-  "visitoring->shiftingfront": 0.72,
-  "visitoring->zakamurai": 0.32,
-  "visitoring->jobatarium": 0.55,
-};
-
 function getConnectionPath(
   from: Point,
   to: Point,
-  labelT: number,
-): { d: string; label: Point } {
-  const fromCenter = { x: from.x + cardWidth / 2, y: from.y + cardHeight / 2 };
-  const toCenter = { x: to.x + cardWidth / 2, y: to.y + cardHeight / 2 };
-  const dx = toCenter.x - fromCenter.x;
-  const dy = toCenter.y - fromCenter.y;
-  const horizontal = Math.abs(dx) >= Math.abs(dy);
-  const start = horizontal
-    ? {
-        x: fromCenter.x + (Math.sign(dx || 1) * cardWidth) / 2,
-        y: fromCenter.y,
-      }
-    : {
-        x: fromCenter.x,
-        y: fromCenter.y + (Math.sign(dy || 1) * cardHeight) / 2,
-      };
-  const end = horizontal
-    ? {
-        x: toCenter.x - (Math.sign(dx || 1) * cardWidth) / 2,
-        y: toCenter.y,
-      }
-    : {
-        x: toCenter.x,
-        y: toCenter.y - (Math.sign(dy || 1) * cardHeight) / 2,
-      };
-  const label = {
-    x: start.x + (end.x - start.x) * labelT,
-    y: start.y + (end.y - start.y) * labelT - 6,
+  layout: GraphLayout,
+  route: Route,
+): string {
+  const fromCenter = {
+    x: from.x + layout.cardWidth / 2,
+    y: from.y + layout.cardHeight / 2,
   };
-
-  return {
-    d: `M ${start.x} ${start.y} L ${end.x} ${end.y}`,
-    label,
+  const toCenter = {
+    x: to.x + layout.cardWidth / 2,
+    y: to.y + layout.cardHeight / 2,
   };
+  const getAnchor = (position: Point, center: Point, side: Side) => {
+    if (side === "left") return { x: position.x, y: center.y };
+    if (side === "right")
+      return { x: position.x + layout.cardWidth, y: center.y };
+    if (side === "top") return { x: center.x, y: position.y };
+    return { x: center.x, y: position.y + layout.cardHeight };
+  };
+  const sameColumn = Math.abs(fromCenter.x - toCenter.x) < 1;
+  const sameRow = Math.abs(fromCenter.y - toCenter.y) < 1;
+  const fromSide =
+    route.fromSide ??
+    (sameColumn
+      ? fromCenter.y < toCenter.y
+        ? "bottom"
+        : "top"
+      : fromCenter.x < toCenter.x
+        ? "right"
+        : "left");
+  const toSide =
+    route.toSide ??
+    (sameColumn
+      ? fromCenter.y < toCenter.y
+        ? "top"
+        : "bottom"
+      : fromCenter.x < toCenter.x
+        ? "left"
+        : "right");
+  const start = getAnchor(from, fromCenter, fromSide);
+  const end = getAnchor(to, toCenter, toSide);
+  let points: Point[];
+  if (route.vertical) {
+    points = [start, end];
+  } else if (route.laneX !== undefined) {
+    points = [
+      start,
+      { x: route.laneX, y: start.y },
+      { x: route.laneX, y: end.y },
+      end,
+    ];
+  } else if (sameColumn || sameRow) {
+    points = [start, end];
+  } else {
+    const routeX = route.laneX ?? start.x + (end.x - start.x) / 2;
+    points = [start, { x: routeX, y: start.y }, { x: routeX, y: end.y }, end];
+  }
+  const path = points
+    .map((point, index) => `${index === 0 ? "M" : "L"} ${point.x} ${point.y}`)
+    .join(" ");
+  return path;
 }
 
-function getShortLabel(label: string): string {
-  if (label === "identity and project access") return "Identity access";
-  if (label === "identity and organization permissions") {
-    return "Organization access";
-  }
-  if (label === "identity, access, and worker keys") {
-    return "Identity + worker keys";
-  }
-  if (label === "PostgreSQL via workload identity") return "PostgreSQL";
-  if (label === "peer tickets, signaling, and ICE settings") {
-    return "Peer setup";
-  }
-  if (label === "scoped peer tickets for online skirmishes") {
-    return "Peer tickets";
-  }
-  if (label === "website analytics") return "Analytics";
-  if (label === "dashboard page view analytics") return "Page analytics";
-  if (label === "repository health checks") return "Repo checks";
-  return label;
+function DiagramSvg({ layout }: { layout: GraphLayout }) {
+  return (
+    <svg
+      aria-labelledby={`systems-graph-${layout.name}-title systems-graph-${layout.name}-description`}
+      className={`${styles.graph} ${layout.name === "desktop" ? styles.desktopGraph : styles.mobileGraph}`}
+      data-graph={`portfolio-${layout.name}`}
+      height={layout.height}
+      viewBox={`0 0 ${layout.width} ${layout.height}`}
+      width={layout.width}
+    >
+      <title id={`systems-graph-${layout.name}-title`}>
+        Portfolio project connections
+      </title>
+      <desc id={`systems-graph-${layout.name}-description`}>
+        Nine featured projects appear once. Right-angle solid lines show product
+        integrations. Line color identifies each service provider.
+      </desc>
+      <defs>
+        {providers.map(({ project }) => (
+          <marker
+            className={styles[`provider_${project.slug}`]}
+            id={`systems-map-${layout.name}-arrow-${project.slug}`}
+            key={project.slug}
+            markerHeight="8"
+            markerWidth="8"
+            orient="auto"
+            refX="7"
+            refY="4"
+            viewBox="0 0 8 8"
+          >
+            <path d="M0 0 8 4 0 8z" />
+          </marker>
+        ))}
+      </defs>
+
+      {graphEdges.map((edge) => {
+        const source = layout.positions[edge.fromSlug];
+        const target = layout.positions[edge.toSlug];
+        const project = projectBySlug.get(edge.fromSlug);
+        const destination = projectBySlug.get(edge.toSlug);
+        const provider = projectBySlug.get(edge.providerSlug);
+
+        if (!source || !target || !project || !destination || !provider) {
+          return null;
+        }
+
+        const path = getConnectionPath(
+          source,
+          target,
+          layout,
+          layout.routes[`${edge.fromSlug}->${edge.toSlug}`] ?? {},
+        );
+
+        return (
+          <g key={`${edge.kind}-${edge.fromSlug}-${edge.toSlug}`}>
+            <path
+              className={`${styles.edge} ${styles[`provider_${edge.providerSlug}`]}`}
+              d={path}
+              data-edge-from={edge.fromSlug}
+              data-edge-kind={edge.kind}
+              data-edge-label={edge.label}
+              data-edge-provider={edge.providerSlug}
+              data-edge-to={edge.toSlug}
+              markerEnd={`url(#systems-map-${layout.name}-arrow-${edge.providerSlug})`}
+            >
+              <title>
+                {`${project.name} to ${destination.name}: ${edge.label}; provided by ${provider.name}`}
+              </title>
+            </path>
+          </g>
+        );
+      })}
+
+      {projects.map((project) => {
+        const position = layout.positions[project.slug];
+        if (!position) return null;
+
+        return (
+          <a
+            aria-label={`${project.name} project`}
+            data-project-node={project.slug}
+            href={`/projects/${project.slug}`}
+            key={project.slug}
+          >
+            <rect
+              className={styles.projectRect}
+              height={layout.cardHeight}
+              rx="12"
+              width={layout.cardWidth}
+              x={position.x}
+              y={position.y}
+            />
+            <text
+              className={styles.projectName}
+              dominantBaseline="middle"
+              textAnchor="middle"
+              x={position.x + layout.cardWidth / 2}
+              y={position.y + layout.cardHeight / 2}
+            >
+              {project.name}
+            </text>
+          </a>
+        );
+      })}
+    </svg>
+  );
 }
 
 function ProjectGraph() {
@@ -176,130 +327,14 @@ function ProjectGraph() {
           <i aria-hidden="true" className={styles.solidKey} /> Product
           integration
         </li>
-        <li className={styles.kindLegend}>
-          <i aria-hidden="true" className={styles.dashedKey} /> Shared tooling
-        </li>
       </ul>
-
-      <div className={styles.diagramScroller} data-diagram-scroller>
-        <svg
-          aria-labelledby="systems-graph-title systems-graph-description"
-          className={styles.graph}
-          data-graph="portfolio"
-          height={graphHeight}
-          viewBox={`0 0 ${graphWidth} ${graphHeight}`}
-          width={graphWidth}
-        >
-          <title id="systems-graph-title">Portfolio project connections</title>
-          <desc id="systems-graph-description">
-            All ten featured projects appear once. Solid lines show product
-            integrations and dashed lines show RepNix repository checks. Line
-            color identifies the project providing the service or tool.
-          </desc>
-          <defs>
-            {providers.map(({ project }) => (
-              <marker
-                className={styles[`provider_${project.slug}`]}
-                id={`systems-map-arrow-${project.slug}`}
-                key={project.slug}
-                markerHeight="8"
-                markerWidth="8"
-                orient="auto"
-                refX="7"
-                refY="4"
-                viewBox="0 0 8 8"
-              >
-                <path d="M0 0 8 4 0 8z" />
-              </marker>
-            ))}
-          </defs>
-
-          {graphEdges.map((edge) => {
-            const source = projectPositions[edge.fromSlug];
-            const target = projectPositions[edge.toSlug];
-            const project = projectBySlug.get(edge.fromSlug);
-            const destination = projectBySlug.get(edge.toSlug);
-            const provider = projectBySlug.get(edge.providerSlug);
-
-            if (!source || !target || !project || !destination || !provider) {
-              return null;
-            }
-
-            const path = getConnectionPath(
-              source,
-              target,
-              labelPositionByConnection[`${edge.fromSlug}->${edge.toSlug}`] ??
-                0.5,
-            );
-            const label = getShortLabel(edge.label);
-
-            return (
-              <g key={`${edge.kind}-${edge.fromSlug}-${edge.toSlug}`}>
-                <path
-                  className={`${styles.edge} ${styles[`provider_${edge.providerSlug}`]} ${edge.kind === "shared-tool" ? styles.sharedEdge : ""}`}
-                  d={path.d}
-                  data-edge-from={edge.fromSlug}
-                  data-edge-kind={edge.kind}
-                  data-edge-label={edge.label}
-                  data-edge-provider={edge.providerSlug}
-                  data-edge-to={edge.toSlug}
-                  markerEnd={`url(#systems-map-arrow-${edge.providerSlug})`}
-                >
-                  <title>
-                    {`${project.name} to ${destination.name}: ${edge.label}; provided by ${provider.name}`}
-                  </title>
-                </path>
-                {edge.kind === "integration" ? (
-                  <text
-                    className={styles.edgeLabel}
-                    dominantBaseline="middle"
-                    textAnchor="middle"
-                    x={path.label.x}
-                    y={path.label.y}
-                  >
-                    {label}
-                  </text>
-                ) : null}
-              </g>
-            );
-          })}
-
-          {projects.map((project) => {
-            const position = projectPositions[project.slug];
-            if (!position) return null;
-
-            return (
-              <a
-                aria-label={`${project.name} project`}
-                data-project-node={project.slug}
-                href={`/projects/${project.slug}`}
-                key={project.slug}
-              >
-                <rect
-                  className={styles.projectRect}
-                  height={cardHeight}
-                  rx="12"
-                  width={cardWidth}
-                  x={position.x}
-                  y={position.y}
-                />
-                <text
-                  className={styles.projectName}
-                  dominantBaseline="middle"
-                  textAnchor="middle"
-                  x={position.x + cardWidth / 2}
-                  y={position.y + cardHeight / 2}
-                >
-                  {project.name}
-                </text>
-              </a>
-            );
-          })}
-        </svg>
+      <div className={styles.graphContainer} data-graph-container>
+        {layouts.map((layout) => (
+          <DiagramSvg key={layout.name} layout={layout} />
+        ))}
       </div>
       <figcaption className={styles.caption}>
         Follow each line from the provider project to the project using it.
-        Dashed lines show RepNix repository health checks.
       </figcaption>
       <ul aria-label="Connections in this diagram" className={styles.srOnly}>
         {graphEdges.map((edge) => {
@@ -311,9 +346,7 @@ function ProjectGraph() {
             <li
               key={`description-${edge.kind}-${edge.fromSlug}-${edge.toSlug}`}
             >
-              {edge.kind === "integration"
-                ? `${provider.name} provides ${edge.label} to ${destination.name}.`
-                : `${provider.name} runs ${edge.label} for ${destination.name}.`}
+              {provider.name} provides {edge.label} to {destination.name}.
             </li>
           );
         })}
@@ -335,15 +368,10 @@ export function SystemsMap() {
           The systems <em>behind the projects.</em>
         </h2>
         <p>
-          One diagram connects all ten featured projects. Line color identifies
-          the project providing the service; line style distinguishes product
-          integrations from shared tooling.
+          One diagram connects the featured projects through documented product
+          integrations. Line color identifies the service provider.
         </p>
       </div>
-      <p className={styles.scrollHint}>
-        The diagram keeps a readable width on smaller screens. Scroll
-        horizontally to follow every connection.
-      </p>
       <div className={styles.map} data-map-frame>
         <ProjectGraph />
       </div>

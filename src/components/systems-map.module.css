@@ -5,8 +5,7 @@
 }
 
 .heading,
-.map,
-.scrollHint {
+.map {
   width: min(var(--page-width), 100%);
   margin-inline: auto;
 }
@@ -50,14 +49,6 @@
   line-height: 1.7;
 }
 
-.scrollHint {
-  display: none;
-  margin-top: 20px;
-  margin-bottom: 12px;
-  color: var(--muted);
-  font-size: 0.82rem;
-}
-
 .map {
   overflow: clip;
   border: 1px solid var(--line);
@@ -95,21 +86,15 @@
 }
 
 .providerKey,
-.solidKey,
-.dashedKey {
+.solidKey {
   width: 25px;
   height: 0;
   flex: 0 0 25px;
   border-top: 3px solid var(--provider-color);
 }
 
-.solidKey,
-.dashedKey {
+.solidKey {
   border-top-color: var(--muted);
-}
-
-.dashedKey {
-  border-top-style: dashed;
 }
 
 .provider_perminister {
@@ -128,42 +113,32 @@
   --provider-color: #286f9e;
 }
 
-.provider_repnix {
-  --provider-color: #577f2b;
-}
-
 :global(:root[data-theme="dark"]) .provider_visitoring {
   --provider-color: #79b8ec;
-}
-
-:global(:root[data-theme="dark"]) .provider_repnix {
-  --provider-color: #abd985;
 }
 
 @media (prefers-color-scheme: dark) {
   :global(:root[data-theme="system"]) .provider_visitoring {
     --provider-color: #79b8ec;
   }
-
-  :global(:root[data-theme="system"]) .provider_repnix {
-    --provider-color: #abd985;
-  }
 }
 
-.diagramScroller {
-  overflow-x: auto;
+.graphContainer {
+  overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 14px;
-  scrollbar-color: var(--violet-soft) transparent;
-  scrollbar-width: thin;
 }
 
 .graph {
   display: block;
   width: 100%;
-  min-width: 1000px;
+  min-width: 0;
   height: auto;
   background: var(--paper);
+}
+
+.mobileGraph {
+  display: none;
 }
 
 .edge {
@@ -172,24 +147,8 @@
   stroke-width: 2.5;
 }
 
-.sharedEdge {
-  stroke-dasharray: 8 6;
-  stroke-width: 2;
-}
-
 .graph marker path {
   fill: var(--provider-color);
-}
-
-.edgeLabel {
-  fill: var(--muted);
-  stroke: var(--paper);
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-width: 7px;
-  paint-order: stroke fill;
-  font-family: var(--font-sans);
-  font-size: 12px;
 }
 
 .projectRect {
@@ -241,13 +200,15 @@
   clip-path: inset(50%);
 }
 
-@media (max-width: 1020px) {
-  .scrollHint {
+@media (max-width: 720px) {
+  .desktopGraph {
+    display: none;
+  }
+
+  .mobileGraph {
     display: block;
   }
-}
 
-@media (max-width: 720px) {
   .section {
     padding-inline: 22px;
   }

@@ -140,22 +140,47 @@ test("every project shows its system connections and provides Markdown and PDF d
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   const map = page.locator("#systems-map");
-  const graph = map.locator('svg[data-graph="portfolio"]');
+  const graph = map.locator('svg[data-graph="portfolio-mobile"]');
   await expect(graph).toHaveCount(1);
   await expect(graph).toBeVisible();
-  await expect(map.locator("[data-diagram-scroller]")).toHaveCSS(
-    "overflow-x",
-    "auto",
-  );
+  await expect(map.locator('svg[data-graph="portfolio-desktop"]')).toBeHidden();
   await expect(map.locator("[data-map-frame]")).toHaveCSS("overflow", "clip");
+  await expect(map.locator("[data-graph-container]")).toHaveCSS(
+    "overflow",
+    "hidden",
+  );
   const pageWidth = await page.evaluate(() => ({
     content: document.documentElement.scrollWidth,
     viewport: document.documentElement.clientWidth,
   }));
   expect(pageWidth.content).toBe(pageWidth.viewport);
+  const graphWidth = await map
+    .locator("[data-graph-container]")
+    .evaluate((element) => ({
+      content: element.scrollWidth,
+      viewport: element.clientWidth,
+    }));
+  expect(graphWidth.content).toBe(graphWidth.viewport);
+  const orthogonalRoutes = await graph
+    .locator("[data-edge-kind]")
+    .evaluateAll((edges) =>
+      edges.map((edge) => {
+        const path = edge.getAttribute("d") ?? "";
+        const values = path.match(/-?\d+(?:\.\d+)?/g)?.map(Number) ?? [];
+        const points = Array.from({ length: values.length / 2 }, (_, index) =>
+          values.slice(index * 2, index * 2 + 2),
+        );
+        return points.slice(1).every((point, index) => {
+          const previous = points[index];
+          return point[0] === previous[0] || point[1] === previous[1];
+        });
+      }),
+    );
+  expect(orthogonalRoutes.every(Boolean)).toBe(true);
   await expect(graph.locator('[data-edge-kind="integration"]')).toHaveCount(12);
-  await expect(graph.locator('[data-edge-kind="shared-tool"]')).toHaveCount(9);
-  const projectSlugs = new Set(projects.map((project) => project.slug));
+  await expect(graph.locator('[data-edge-kind="shared-tool"]')).toHaveCount(0);
+  const mapProjects = projects.filter((project) => project.slug !== "repnix");
+  const projectSlugs = new Set(mapProjects.map((project) => project.slug));
   const mapEdges = await graph
     .locator("[data-edge-kind]")
     .evaluateAll((edges) =>
@@ -171,8 +196,11 @@ test("every project shows its system connections and provides Markdown and PDF d
     );
   const expectedMapEdges = portfolioConnections.flatMap((connection) => {
     if (
+      connection.kind !== "integration" ||
       !connection.fromSlug ||
       !connection.toSlug ||
+      connection.fromSlug === "repnix" ||
+      connection.toSlug === "repnix" ||
       !projectSlugs.has(connection.fromSlug) ||
       !projectSlugs.has(connection.toSlug)
     ) {
@@ -195,7 +223,7 @@ test("every project shows its system connections and provides Markdown and PDF d
           connection.kind === "integration"
             ? connection.toSlug
             : connection.fromSlug,
-        dashed: connection.kind === "shared-tool",
+        dashed: false,
       },
     ];
   });
@@ -211,7 +239,7 @@ test("every project shows its system connections and provides Markdown and PDF d
     else colorByProvider.set(provider as string, edge.color);
   }
   expect(new Set(colorByProvider.values()).size).toBe(colorByProvider.size);
-  expect(colorByProvider.size).toBe(5);
+  expect(colorByProvider.size).toBe(4);
   await expect(map.getByText("System Concepts", { exact: false })).toHaveCount(
     0,
   );
@@ -220,28 +248,29 @@ test("every project shows its system connections and provides Markdown and PDF d
   );
   await expect(map.getByText("TypeScript", { exact: true })).toHaveCount(0);
   await expect(map.getByText("WebRTC", { exact: true })).toHaveCount(0);
-  const nodeSlugs = await map
+  await expect(map.getByText("RepNix", { exact: true })).toHaveCount(0);
+  const nodeSlugs = await graph
     .locator("[data-project-node]")
     .evaluateAll((nodes) =>
       nodes.map((node) => node.getAttribute("data-project-node")),
     );
-  expect(nodeSlugs).toHaveLength(projects.length);
-  expect(new Set(nodeSlugs).size).toBe(projects.length);
+  expect(nodeSlugs).toHaveLength(mapProjects.length);
+  expect(new Set(nodeSlugs).size).toBe(mapProjects.length);
   for (const slug of nodeSlugs) {
-    expect(projects.some((project) => project.slug === slug)).toBe(true);
+    expect(mapProjects.some((project) => project.slug === slug)).toBe(true);
   }
-  for (const project of projects) {
+  for (const project of mapProjects) {
     await expect(
       map.getByRole("link", { name: project.name }).first(),
     ).toBeVisible();
   }
-  const firstProjectLink = map.locator("[data-project-node]").first();
+  const firstProjectLink = graph.locator("[data-project-node]").first();
   await firstProjectLink.focus();
   await expect(firstProjectLink).toBeFocused();
   await page.keyboard.press("Tab");
-  await expect(map.locator("[data-project-node]").nth(1)).toBeFocused();
+  await expect(graph.locator("[data-project-node]").nth(1)).toBeFocused();
 
-  for (const project of projects) {
+  for (const project of mapProjects) {
     const system = projectSystems[project.slug];
     expect(system, `${project.slug} system data`).toBeDefined();
     await page.goto(`/projects/${project.slug}`);
