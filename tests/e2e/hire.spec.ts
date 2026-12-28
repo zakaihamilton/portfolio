@@ -66,7 +66,7 @@ test("hire navigation and introduction action work", async ({ page }) => {
   }
 });
 
-test("mobile portfolio navigation retains Contact and Hire without overflow", async ({
+test("mobile portfolio navigation retains Hire without Contact or overflow", async ({
   page,
 }) => {
   for (const width of [320, 370, 371, 390, 460, 461, 520, 521, 620]) {
@@ -75,9 +75,9 @@ test("mobile portfolio navigation retains Contact and Hire without overflow", as
     const navigation = page.getByRole("navigation", {
       name: "Primary navigation",
     });
-    await expect(
-      navigation.getByRole("link", { name: "Contact" }),
-    ).toBeInViewport({ ratio: 1 });
+    await expect(navigation.getByRole("link", { name: "Contact" })).toHaveCount(
+      0,
+    );
     await expect(navigation.getByRole("link", { name: "Hire" })).toBeInViewport(
       {
         ratio: 1,

@@ -73,7 +73,7 @@
   display: inline-flex;
 }
 
-.contact {
+.hire {
   display: inline-flex;
   min-height: 40px;
   align-items: center;
@@ -88,14 +88,14 @@
   white-space: nowrap;
 }
 
-.nav > .contact {
+.nav > .hire {
   color: var(--on-violet);
   transition:
     background-color 160ms ease,
     color 160ms ease;
 }
 
-.nav > .contact:hover {
+.nav > .hire:hover {
   background: var(--ink);
   color: var(--paper);
 }
@@ -139,7 +139,7 @@
     font-size: 0.95rem;
   }
 
-  .contact {
+  .hire {
     min-height: 36px;
     padding: 6px 10px;
   }
