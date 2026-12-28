@@ -24,6 +24,7 @@ export function SiteHeader() {
         <nav aria-label="Primary navigation" className={styles.nav}>
           <Link href="/#work">Work</Link>
           <Link href="/#about">About</Link>
+          <Link href="/hire">Hire</Link>
           <a className={styles.contact} href="mailto:zakaihamilton@gmail.com">
             Contact
           </a>

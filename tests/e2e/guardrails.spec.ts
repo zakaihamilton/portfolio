@@ -23,6 +23,11 @@ const accessibilityRoutes = [
     heading: "Peerovo",
   },
   {
+    name: "hire",
+    path: "/hire",
+    heading: "Senior engineering for ambitious products.",
+  },
+  {
     name: "not-found",
     path: "/guardrail-page-that-does-not-exist",
     heading: "Looks like this page wandered off.",

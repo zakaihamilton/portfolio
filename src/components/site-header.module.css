@@ -157,17 +157,27 @@
   }
 }
 
-@media (max-width: 460px) {
-  .nav {
-    gap: 6px;
-  }
-
+@media (max-width: 520px) {
   .githubSlot {
     display: none;
   }
 }
 
+@media (max-width: 460px) {
+  .brand > .mark {
+    display: none;
+  }
+
+  .nav {
+    gap: 6px;
+  }
+}
+
 @media (max-width: 370px) {
+  .brand > .mark {
+    display: grid;
+  }
+
   .brand > span:last-child {
     display: none;
   }
