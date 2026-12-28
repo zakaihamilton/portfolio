@@ -25,3 +25,7 @@ RepNix requires type, lint, formatting, accessibility, and dead-code coverage. G
 ## Content
 
 Project descriptions, technology labels, images, and outbound links live in src/data/projects.ts. System diagrams and verified cross-project integrations live in src/data/project-systems.ts. Each project page offers a Markdown and one-page PDF breakdown generated from that system data. Add a project to both catalogs and place its image in public/projects; the project detail route is generated from the catalog.
+
+## Hire page contact
+
+Set `HIRE_CONTACT_EMAIL` to Yochanan's approved contact email when building the site. Optionally set `HIRE_BOOKING_URL` to his HTTPS booking link to send visitors directly to the scheduler. Configure these variables in the deployment environment before building. Without either value, the page displays a booking setup message.
